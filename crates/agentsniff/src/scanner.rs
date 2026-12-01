@@ -257,6 +257,18 @@ pub fn build_registry() -> DetectorRegistry {
 /// Correlate signals into stable host/service assets. A signal with a local
 /// `port` belongs to that service endpoint; passive signals without a local
 /// port remain attached to the host-level asset.
+/// Split agents into those whose address is a scan target and the rest
+/// (clients that passive sources observed talking to a target).
+pub fn split_by_target(
+    agents: Vec<DetectedAgent>,
+    targets: &[IpAddr],
+) -> (Vec<DetectedAgent>, Vec<DetectedAgent>) {
+    let target_set: std::collections::HashSet<IpAddr> = targets.iter().copied().collect();
+    agents
+        .into_iter()
+        .partition(|agent| target_set.contains(&agent.ip_address))
+}
+
 fn correlate_signals(
     signals: Vec<Signal>,
     agents_by_asset: &mut HashMap<String, DetectedAgent>,
@@ -665,6 +677,49 @@ pub async fn run_scan(
                 result.errors.push(message);
             }
         }
+
+        // Convert Zeek HTTP records to passive signals (framework user agents
+        // and model-server probe pairs). A missing http.log reads as empty.
+        {
+            let http_records = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => {
+                    result.agents = agents_by_asset.into_values().collect();
+                    result.completed_at = Some(Utc::now());
+                    result.cancelled = true;
+                    return Ok(result);
+                },
+                records = zeek.load_http(&targets, time_window) => records,
+            };
+            match http_records {
+                Ok(http_records) => {
+                    let mut frameworks = sigs.frameworks.clone();
+                    if let (Some(all), Some(custom)) = (
+                        frameworks.as_object_mut(),
+                        config.custom_framework_signatures.as_object(),
+                    ) {
+                        all.extend(custom.iter().map(|(k, v)| (k.clone(), v.clone())));
+                    }
+                    let http_signals =
+                        crate::integrations::zeek::http_signals(&http_records, &frameworks);
+                    if !http_signals.is_empty() {
+                        if !result.detectors_run.contains(&DetectorType::Zeek) {
+                            result.detectors_run.push(DetectorType::Zeek);
+                        }
+                        if let Err(error) =
+                            correlate_signals(http_signals, &mut agents_by_asset, &on_agent)
+                        {
+                            result.errors.push(error.to_string());
+                        }
+                    }
+                }
+                Err(error) => {
+                    let message = format!("Zeek HTTP ingestion failed: {error}");
+                    tracing::warn!("{message}");
+                    result.errors.push(message);
+                }
+            }
+        }
     }
 
     // 6. Apply fusion rules to the final set
@@ -675,27 +730,33 @@ pub async fn run_scan(
     if config.enrich_enabled {
         tracing::info!("Running service enrichment");
         let enricher = ServiceEnricher::new(config.enrich_timeout);
+        // Passive sources (Zeek) can surface clients outside the scan's
+        // targets; enrichment probes only what the operator authorized.
+        let (scoped, mut passive) = split_by_target(agents, &targets);
         let enriched = tokio::select! {
             biased;
             _ = cancel.cancelled() => {
-                result.agents = agents;
+                passive.extend(scoped);
+                result.agents = passive;
                 result.completed_at = Some(Utc::now());
                 result.cancelled = true;
                 return Ok(result);
             },
-            enriched = enricher.enrich(agents.clone()) => enriched,
+            enriched = enricher.enrich(scoped.clone()) => enriched,
         };
         match enriched {
             Ok(enriched) => {
                 result.detectors_run.push(DetectorType::ServiceEnricher);
-                agents = enriched;
+                passive.extend(enriched);
             }
             Err(e) => {
                 let msg = format!("Service enrichment failed: {}", e);
                 tracing::warn!("{}", msg);
                 result.errors.push(msg);
+                passive.extend(scoped);
             }
         }
+        agents = passive;
     }
 
     // 6c. Import the user's own Nmap XML results (never executes Nmap)

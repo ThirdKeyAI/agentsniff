@@ -224,7 +224,7 @@ custom_framework_signatures:
 
 `favicon_mmh3` lists Shodan `http.favicon.hash` values (murmur3 of the base64-encoded icon bytes, 76 characters per line); a matching icon at `/favicon.ico` or a `<link rel="icon">` target is reported as `framework_favicon_match`.
 
-`request_user_agents` and `mcp_client_names` are passive indicators. Active HTTP probing only evaluates response headers, body markers, and JSON predicates.
+`request_user_agents` and `mcp_client_names` are passive indicators. Active HTTP probing only evaluates response headers, body markers, JSON predicates, and favicon hashes; `request_user_agents` is matched against the user agents in Zeek `http.log` (see [Integrations](integrations.md)).
 
 ### Trusted A2A signing keys
 

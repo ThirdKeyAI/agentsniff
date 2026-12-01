@@ -29,6 +29,9 @@ zeek_time_window: 300  # seconds of logs to read
 | `conn.log` | Traffic Analyzer | Connection records (src/dst IP, ports, duration, bytes) |
 | `dns.log` | DNS Monitor | DNS queries and responses |
 | `ssl.log` | TLS Fingerprint | TLS handshake data (server name, JA3 hash) |
+| `http.log` | Passive HTTP | Request method, host, URI, user agent, and body length |
+
+`http.log` yields two signals of its own. `framework_user_agent` fires once per client and framework whose `request_user_agents` the observed user agent contains, which covers the attack frameworks and the model-server scanners in the signed catalog. `model_server_probe` fires when a client's only two requests to a server are a model list (`GET /v1/models` or `GET /api/tags`) followed within two seconds by one small completion request (`POST` to `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/api/chat`, or `/api/generate` with a body under 1 KiB): the endpoint validation a scanner performs rather than a user's conversation. It is Medium confidence, or High when the user agent names a framework.
 
 ### How It Works
 

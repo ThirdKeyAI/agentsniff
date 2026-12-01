@@ -181,3 +181,33 @@ fn shipped_catalog_carries_console_favicon_hashes() {
     assert_eq!(hashes("agent_zero"), vec![240024025]);
     assert_eq!(hashes("zerosecurity"), vec![221077541]);
 }
+
+#[test]
+fn request_user_agent_markers_match_on_token_boundaries() {
+    let sigs = serde_json::json!({
+        "jan": { "request_user_agents": ["jan"] },
+        "ag2": { "request_user_agents": ["ag2"] },
+        "crush": { "request_user_agents": ["crush"] },
+        "vercel": { "request_user_agents": ["ai-sdk"] },
+        "artex": { "request_user_agents": ["artex/"] },
+        "empty": { "request_user_agents": [""] }
+    });
+    let none: Vec<String> = Vec::new();
+    assert_eq!(match_request_user_agent(&sigs, "Django/4.2"), none);
+    assert_eq!(
+        match_request_user_agent(&sigs, "Mozilla/5.0 (MAG200 stbapp ver: 2)"),
+        none
+    );
+    assert_eq!(match_request_user_agent(&sigs, "CandyCrushSaga/1.0"), none);
+    assert_eq!(match_request_user_agent(&sigs, "ag2/0.9.1"), vec!["ag2"]);
+    assert_eq!(
+        match_request_user_agent(&sigs, "charmbracelet/crush 1.2"),
+        vec!["crush"]
+    );
+    assert_eq!(
+        match_request_user_agent(&sigs, "ai-sdk/5.0.1"),
+        vec!["vercel"]
+    );
+    assert_eq!(match_request_user_agent(&sigs, "artex/1.0"), vec!["artex"]);
+    assert_eq!(match_request_user_agent(&sigs, "(jan)"), vec!["jan"]);
+}

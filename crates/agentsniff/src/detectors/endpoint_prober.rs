@@ -693,6 +693,47 @@ fn matches_json_predicates(body: &str, predicates: &[JsonPredicate]) -> bool {
     })
 }
 
+/// MurmurHash3 x86 32-bit, as Python's `mmh3.hash` computes it (signed).
+pub fn murmur3_32(data: &[u8], seed: u32) -> i32 {
+    const C1: u32 = 0xcc9e_2d51;
+    const C2: u32 = 0x1b87_3593;
+    let mix = |k: u32| k.wrapping_mul(C1).rotate_left(15).wrapping_mul(C2);
+    let mut h = seed;
+    let (blocks, tail) = data.as_chunks::<4>();
+    for block in blocks {
+        h ^= mix(u32::from_le_bytes(*block));
+        h = h.rotate_left(13).wrapping_mul(5).wrapping_add(0xe654_6b64);
+    }
+    if !tail.is_empty() {
+        let mut k = 0u32;
+        for (i, byte) in tail.iter().enumerate() {
+            k |= u32::from(*byte) << (8 * i);
+        }
+        h ^= mix(k);
+    }
+    h ^= data.len() as u32;
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x85eb_ca6b);
+    h ^= h >> 13;
+    h = h.wrapping_mul(0xc2b2_ae35);
+    h ^= h >> 16;
+    h as i32
+}
+
+/// Shodan's `http.favicon.hash`: murmur3 of the standard base64 encoding
+/// wrapped at 76 characters with a trailing newline (Python
+/// `base64.encodebytes`), so published hashes compare directly.
+pub fn favicon_hash(bytes: &[u8]) -> i32 {
+    use base64::Engine;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let mut wrapped = String::with_capacity(encoded.len() + encoded.len() / 76 + 1);
+    for line in encoded.as_bytes().chunks(76) {
+        wrapped.push_str(std::str::from_utf8(line).expect("base64 is ascii"));
+        wrapped.push('\n');
+    }
+    murmur3_32(wrapped.as_bytes(), 0)
+}
+
 /// Remove duplicate signals, keeping the highest-confidence entry per
 /// (host, port, framework_or_path, signal_type) key.
 fn deduplicate(signals: Vec<Signal>) -> Vec<Signal> {

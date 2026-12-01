@@ -27,6 +27,13 @@
   2026 (first-hand honeypot captures, each from two or more sources).
   Because the field is now matched, the `vercel_ai_sdk` token narrows from
   `ai` to `ai-sdk`; the bare pair would have flagged every OpenAI client.
+- Request user-agent markers now match on token boundaries: a marker that
+  begins or ends with a letter or digit must not touch another one, so `jan`
+  no longer matches `Django/4.2` while `jan/1.0` and `(jan)` still do. A
+  request's user agent is also cut to 512 bytes before it enters evidence.
+- Service enrichment (`--enrich`) now probes only addresses in the scan's
+  target set. Clients that passive sources (Zeek) observe talking to a target
+  are reported but never port-scanned.
 
 ## 2.6.2
 

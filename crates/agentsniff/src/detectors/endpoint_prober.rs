@@ -259,10 +259,30 @@ pub fn match_request_user_agent(frameworks: &Value, user_agent: &str) -> Vec<Str
                 .filter_map(Value::as_str);
             markers
                 .into_iter()
-                .any(|marker| haystack.contains(&marker.to_ascii_lowercase()))
+                .any(|marker| marker_matches(&haystack, &marker.to_ascii_lowercase()))
                 .then(|| framework.clone())
         })
         .collect()
+}
+
+/// `marker` occurs in `haystack` as a whole token: where the marker begins or
+/// ends with an alphanumeric byte, the byte next to it must not be one, so
+/// `jan` does not match `Django/4.2` while `jan/1.0` and `(jan)` still do.
+fn marker_matches(haystack: &str, marker: &str) -> bool {
+    let (Some(&first), Some(&last)) = (marker.as_bytes().first(), marker.as_bytes().last()) else {
+        return false;
+    };
+    let bytes = haystack.as_bytes();
+    haystack.match_indices(marker).any(|(start, found)| {
+        let end = start + found.len();
+        let before_ok = !first.is_ascii_alphanumeric()
+            || start == 0
+            || !bytes[start - 1].is_ascii_alphanumeric();
+        let after_ok = !last.is_ascii_alphanumeric()
+            || end == bytes.len()
+            || !bytes[end].is_ascii_alphanumeric();
+        before_ok && after_ok
+    })
 }
 
 /// Endpoint prober detector that fingerprints AI agent frameworks via HTTP probing.

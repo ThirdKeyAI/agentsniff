@@ -48,6 +48,10 @@
   curve25519-dalek 5.1.0 (RUSTSEC-2026-0620), lettre 0.11.24 (RUSTSEC-2026-0560
   through 0565), quinn-udp 0.5.16 (RUSTSEC-2026-0538), and url 2.5.9
   (RUSTSEC-2026-0592).
+- http 1.5, tokio-util 0.7.20, redis 1.8, chrono 0.4.45, and sha2 0.11 (the
+  only API used, `Digest::digest`, is unchanged). `cargo audit` ignores
+  RUSTSEC-2026-0543, the informational notice that chrono is unmaintained,
+  until the migration to jiff or time; the reasoning is in `.cargo/audit.toml`.
 
 ## 2.6.1
 

@@ -727,6 +727,17 @@
       "mem0ai"
     ]
   },
+  "model_server_scanner": {
+    "request_user_agents": [
+      "llm-probe-core/",
+      "llm-scan-zgrab2/",
+      "ollama-check/",
+      "LiteLLM-Public-Model-Inventory/",
+      "ZeroFox-AI-Agent-Monitor/",
+      "awscan-agent/",
+      "RemoteAgent/"
+    ]
+  },
   "n8n": {
     "probe_paths": [
       "/webhook/",
@@ -1076,7 +1087,7 @@
       "x-vercel-ai-*"
     ],
     "request_user_agents": [
-      "ai"
+      "ai-sdk"
     ]
   },
   "vllm": {

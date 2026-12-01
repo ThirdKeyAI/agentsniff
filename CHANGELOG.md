@@ -15,6 +15,18 @@
   ThreatDefence agentic-attack-detections repository, whose rows have not
   yet been verified against captured intrusions; only its high- and
   medium-confidence hashes are included.
+- Zeek `http.log` joins the conn, dns, and ssl logs as a passive source. Two
+  new signals come from it: `framework_user_agent`, which makes the catalog's
+  long-dormant `request_user_agents` field live (one signal per client and
+  framework, High confidence), and `model_server_probe`, which flags a client
+  whose only two requests to a server are a model list (`/v1/models`,
+  `/api/tags`) followed within two seconds by one small completion request:
+  the endpoint validation scanners perform, Medium confidence or High when the
+  user agent names a framework. A new `model_server_scanner` entry carries the
+  user agents of tools seen sweeping for exposed inference servers in November
+  2026 (first-hand honeypot captures, each from two or more sources).
+  Because the field is now matched, the `vercel_ai_sdk` token narrows from
+  `ai` to `ai-sdk`; the bare pair would have flagged every OpenAI client.
 
 ## 2.6.2
 

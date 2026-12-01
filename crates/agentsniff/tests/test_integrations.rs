@@ -1,3 +1,4 @@
+use agentsniff::detectors::endpoint_prober::match_request_user_agent;
 use agentsniff::integrations::enrich::{
     apply_services, parse_httpx_json, parse_naabu_json, parse_zgrab2_json, ObservedService,
 };
@@ -725,4 +726,20 @@ fn pair_rule_rejects_slow_or_large_pairs() {
         )
         .is_empty());
     }
+}
+
+#[test]
+fn shipped_catalog_names_model_server_scanners() {
+    let sigs = agentsniff::signatures::SignatureData::load_embedded();
+    assert_eq!(
+        match_request_user_agent(&sigs.frameworks, "ZeroFox-AI-Agent-Monitor/2.0 shodanwatch"),
+        vec!["model_server_scanner"]
+    );
+    assert!(
+        match_request_user_agent(&sigs.frameworks, "ollama-check/1.0")
+            .contains(&"model_server_scanner".to_string())
+    );
+    assert!(match_request_user_agent(&sigs.frameworks, "litellm/1.77.0")
+        .iter()
+        .all(|framework| framework != "model_server_scanner"));
 }

@@ -665,6 +665,53 @@ pub async fn run_scan(
                 result.errors.push(message);
             }
         }
+
+        // Convert Zeek HTTP records to passive signals (framework user agents
+        // and model-server probe pairs). http.log is newer than the other
+        // three, so its absence is not an error.
+        if std::path::Path::new(&config.zeek_log_path)
+            .join("http.log")
+            .exists()
+        {
+            let http_records = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => {
+                    result.agents = agents_by_asset.into_values().collect();
+                    result.completed_at = Some(Utc::now());
+                    result.cancelled = true;
+                    return Ok(result);
+                },
+                records = zeek.load_http(&targets, time_window) => records,
+            };
+            match http_records {
+                Ok(http_records) => {
+                    let mut frameworks = sigs.frameworks.clone();
+                    if let (Some(all), Some(custom)) = (
+                        frameworks.as_object_mut(),
+                        config.custom_framework_signatures.as_object(),
+                    ) {
+                        all.extend(custom.iter().map(|(k, v)| (k.clone(), v.clone())));
+                    }
+                    let http_signals =
+                        crate::integrations::zeek::http_signals(&http_records, &frameworks);
+                    if !http_signals.is_empty() {
+                        if !result.detectors_run.contains(&DetectorType::Zeek) {
+                            result.detectors_run.push(DetectorType::Zeek);
+                        }
+                        if let Err(error) =
+                            correlate_signals(http_signals, &mut agents_by_asset, &on_agent)
+                        {
+                            result.errors.push(error.to_string());
+                        }
+                    }
+                }
+                Err(error) => {
+                    let message = format!("Zeek HTTP ingestion failed: {error}");
+                    tracing::warn!("{message}");
+                    result.errors.push(message);
+                }
+            }
+        }
     }
 
     // 6. Apply fusion rules to the final set

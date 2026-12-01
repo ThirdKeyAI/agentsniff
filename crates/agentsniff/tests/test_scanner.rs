@@ -93,3 +93,16 @@ async fn test_run_scan_empty_targets() {
     assert!(result.agents.is_empty()); // unreachable host
     assert!(result.completed_at.is_some());
 }
+
+#[test]
+fn enrichment_scope_keeps_out_of_target_clients_aside() {
+    use agentsniff::models::DetectedAgent;
+    use agentsniff::scanner::split_by_target;
+    let inside = DetectedAgent::new("in".into(), "10.0.0.5".parse().unwrap());
+    let outside = DetectedAgent::new("out".into(), "203.0.113.9".parse().unwrap());
+    let (scoped, passive) = split_by_target(vec![inside, outside], &["10.0.0.5".parse().unwrap()]);
+    assert_eq!(scoped.len(), 1);
+    assert_eq!(scoped[0].ip_address.to_string(), "10.0.0.5");
+    assert_eq!(passive.len(), 1);
+    assert_eq!(passive[0].ip_address.to_string(), "203.0.113.9");
+}

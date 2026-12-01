@@ -1,2 +1,9 @@
 [advisories]
-ignore = []
+# RUSTSEC-2026-0543: chrono is flagged unmaintained. This is an informational
+# advisory with no vulnerability and no patched version; every release is
+# listed, 0.4.45 included. chrono does date parsing and formatting in
+# agentsniff and agentsniff-gate and arrives transitively through agentpin.
+# The RustSec recommendation is jiff or time; that migration touches eight
+# files here plus an agentpin release and is tracked as a follow-up. Remove
+# this entry when the migration lands. Added 2026-11-30.
+ignore = ["RUSTSEC-2026-0543"]

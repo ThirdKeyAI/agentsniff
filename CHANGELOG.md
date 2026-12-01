@@ -21,6 +21,13 @@
   more vendor MCP endpoints verified live join `agent_infra_domains`, fifteen
   inference API hosts join `llm_domains`, and twenty hostnames that no longer
   resolve leave both lists.
+- ARTEX, the agentic penetration-testing framework seen against financial
+  targets in autumn 2026, and its AntiFox fork: a `frameworks.json` entry with
+  the named user agents, the `X-Artex-Auth` response header, the `artex` MCP
+  client name, and the console ingest route, plus console port 8787 and the
+  recording-proxy port 8788 in `ports.json`. Indicators come from first-hand
+  honeypot captures and the ThreatDefence agentic-attack-detections
+  repository.
 
 ### Gate
 

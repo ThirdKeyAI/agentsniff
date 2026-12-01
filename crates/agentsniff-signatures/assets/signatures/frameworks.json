@@ -103,6 +103,30 @@
       "x-anythingllm-signature"
     ]
   },
+  "artex": {
+    "probe_paths": [
+      "/api/traffic/ingest"
+    ],
+    "response_header_names": [
+      "X-Artex-Auth"
+    ],
+    "request_user_agents": [
+      "artex/",
+      "artex-update-check",
+      "artex-enrich",
+      "artex-readonly",
+      "artex-pentest",
+      "artex-audit",
+      "artex-verify",
+      "artex-worker",
+      "antifox-enrich",
+      "antifox-selfupdate",
+      "spa-api-recon"
+    ],
+    "mcp_client_names": [
+      "artex"
+    ]
+  },
   "autogen": {
     "probe_paths": [
       "/api/messages"
@@ -464,11 +488,6 @@
       "julep"
     ]
   },
-  "kimi_code": {
-    "request_user_agents": [
-      "kimi-code"
-    ]
-  },
   "kilo_code": {
     "request_user_agents": [
       "kilo-code",
@@ -476,6 +495,11 @@
     ],
     "mcp_client_names": [
       "kilo-code"
+    ]
+  },
+  "kimi_code": {
+    "request_user_agents": [
+      "kimi-code"
     ]
   },
   "koboldcpp": {

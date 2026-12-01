@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Detection
+
+- The endpoint prober recognizes agentic attack-framework consoles by icon:
+  `frameworks.json` entries may list `favicon_mmh3` hashes in Shodan's
+  `http.favicon.hash` convention, and a matching `/favicon.ico` or
+  `<link rel="icon">` target yields the new `framework_favicon_match` signal
+  at Medium confidence. Hashes ship for ARTEX and its AntiFox fork, Agent
+  Zero, PentAGI, CyberStrikeAI, Strix, RedAmon, Xalgorix, Decepticon,
+  NyxStrike, NeuroSploit, Pentest Copilot, LazyOwn, Nebula, Pentest Harness,
+  and 0security. They come from first-hand honeypot captures and the
+  ThreatDefence agentic-attack-detections repository, whose rows have not
+  yet been verified against captured intrusions; only its high- and
+  medium-confidence hashes are included.
+
 ## 2.6.2
 
 ### Detection

@@ -18,6 +18,13 @@ use super::Detector;
 /// allows ordinary headers/spec prefixes while bounding hostile responses.
 const MAX_ENDPOINT_RESPONSE_BYTES: usize = 64 * 1024;
 
+/// Icons are fetched whole for hashing; anything larger cannot match a
+/// published favicon hash and is cut off here.
+const MAX_FAVICON_BYTES: usize = 256 * 1024;
+
+/// `/favicon.ico` plus the first few `<link rel="icon">` targets of a page.
+const MAX_FAVICON_PATHS: usize = 4;
+
 /// Ports to probe for HTTP-based agent endpoints.
 pub const PROBE_PORTS: &[u16] = &[
     80, 443, 3000, 3001, 3080, 3100, 5000, 8000, 8001, 8080, 8501, 11434,
@@ -93,6 +100,8 @@ struct FrameworkSig {
     response_headers: BTreeMap<String, Vec<String>>,
     response_body_markers: Vec<String>,
     json_predicates: Vec<JsonPredicate>,
+    /// Shodan-style `http.favicon.hash` values of the framework's console icon.
+    favicon_mmh3: Vec<i32>,
     // Passive-only indicators are retained in the parsed schema rather than
     // incorrectly searching for request User-Agent values in response bodies.
     #[allow(dead_code)]
@@ -177,6 +186,13 @@ impl FrameworkSig {
         }
         if let Some(name) = value.get("mcp_client_name").and_then(Value::as_str) {
             sig.mcp_client_names.push(name.to_ascii_lowercase());
+        }
+        if let Some(hashes) = value.get("favicon_mmh3").and_then(Value::as_array) {
+            sig.favicon_mmh3 = hashes
+                .iter()
+                .filter_map(Value::as_i64)
+                .filter_map(|hash| i32::try_from(hash).ok())
+                .collect();
         }
         if let Some(predicates) = value.get("json_predicates").and_then(Value::as_array) {
             sig.json_predicates = predicates
@@ -348,6 +364,16 @@ impl EndpointProberDetector {
         Some((status, content_type, headers, body))
     }
 
+    /// Fetch a small binary resource (an icon) with a hard size cap.
+    async fn fetch_bytes(&self, base: &str, path: &str) -> Option<Vec<u8>> {
+        crate::ratelimit::acquire().await;
+        let resp = self.client.get(format!("{base}{path}")).send().await.ok()?;
+        if resp.status().as_u16() >= 400 {
+            return None;
+        }
+        read_body_prefix_limited(resp, MAX_FAVICON_BYTES).await.ok()
+    }
+
     /// Probe framework endpoints, metadata paths and OpenAPI paths on a single
     /// host:port. Returns a deduplicated signal set.
     async fn probe_host_port(&self, ip: IpAddr, port: u16) -> Vec<Signal> {
@@ -437,6 +463,53 @@ impl EndpointProberDetector {
 
                 // One signal per framework is enough.
                 break;
+            }
+        }
+
+        // --- Console favicon hashing ---
+        if self
+            .frameworks
+            .values()
+            .any(|sig| !sig.favicon_mmh3.is_empty())
+        {
+            let mut paths = vec!["/favicon.ico".to_string()];
+            if let Some((status, _ct, _headers, body)) = self.probe_path(&base, "/").await {
+                if status < 400 {
+                    paths.extend(
+                        icon_links(&body)
+                            .into_iter()
+                            .filter(|path| path != "/favicon.ico"),
+                    );
+                }
+            }
+            paths.truncate(MAX_FAVICON_PATHS);
+            for path in paths {
+                let Some(bytes) = self.fetch_bytes(&base, &path).await else {
+                    continue;
+                };
+                if bytes.is_empty() {
+                    continue;
+                }
+                let hash = favicon_hash(&bytes);
+                for sig in self
+                    .frameworks
+                    .values()
+                    .filter(|sig| sig.favicon_mmh3.contains(&hash))
+                {
+                    signals.push(Signal::new(
+                        DetectorType::EndpointProber,
+                        "framework_favicon_match".to_string(),
+                        format!("{} console favicon match at {}{}", sig.name, base, path),
+                        Confidence::Medium,
+                        serde_json::json!({
+                            "ip": ip.to_string(),
+                            "port": port,
+                            "framework": sig.name,
+                            "path": path,
+                            "favicon_mmh3": hash,
+                        }),
+                    ));
+                }
             }
         }
 
@@ -691,6 +764,114 @@ fn matches_json_predicates(body: &str, predicates: &[JsonPredicate]) -> bool {
             (None, Some(_)) => true,
         }
     })
+}
+
+/// Same-origin icon paths from `<link rel="…icon…" href>` tags, in document
+/// order and deduplicated. Absolute, protocol-relative, and `data:` targets
+/// are skipped; a relative target gets a leading slash.
+pub fn icon_links(html: &str) -> Vec<String> {
+    // ASCII-lowercase with ASCII whitespace folded to spaces keeps every byte
+    // offset identical to the original, so values are sliced from `html`.
+    let folded: String = html
+        .chars()
+        .map(|c| {
+            if c.is_ascii_whitespace() {
+                ' '
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    for (start, _) in folded.match_indices("<link") {
+        let Some(len) = folded[start..].find('>') else {
+            break;
+        };
+        let tag = &folded[start..start + len];
+        let is_icon = attr_value(tag, html, start, "rel").is_some_and(|rel| {
+            rel.split_whitespace()
+                .any(|token| token.to_ascii_lowercase().contains("icon"))
+        });
+        if !is_icon {
+            continue;
+        }
+        let Some(href) = attr_value(tag, html, start, "href") else {
+            continue;
+        };
+        let href = href.trim();
+        if href.is_empty()
+            || href.len() > 256
+            || href.starts_with("data:")
+            || href.starts_with("//")
+            || href.contains("://")
+        {
+            continue;
+        }
+        let path = if href.starts_with('/') {
+            href.to_string()
+        } else {
+            format!("/{href}")
+        };
+        if !out.contains(&path) {
+            out.push(path);
+        }
+    }
+    out
+}
+
+/// The value of `name=` inside one folded tag, sliced from the original text.
+fn attr_value<'a>(tag: &str, original: &'a str, tag_start: usize, name: &str) -> Option<&'a str> {
+    let key = format!(" {name}=");
+    let pos = tag.find(&key)? + key.len();
+    let rest = &tag[pos..];
+    let (quote_len, end) = match rest.as_bytes().first()? {
+        b'"' => (1, rest[1..].find('"')?),
+        b'\'' => (1, rest[1..].find('\'')?),
+        _ => (0, rest.find(' ').unwrap_or(rest.len())),
+    };
+    let abs = tag_start + pos + quote_len;
+    Some(&original[abs..abs + end])
+}
+
+/// MurmurHash3 x86 32-bit, as Python's `mmh3.hash` computes it (signed).
+pub fn murmur3_32(data: &[u8], seed: u32) -> i32 {
+    const C1: u32 = 0xcc9e_2d51;
+    const C2: u32 = 0x1b87_3593;
+    let mix = |k: u32| k.wrapping_mul(C1).rotate_left(15).wrapping_mul(C2);
+    let mut h = seed;
+    let (blocks, tail) = data.as_chunks::<4>();
+    for block in blocks {
+        h ^= mix(u32::from_le_bytes(*block));
+        h = h.rotate_left(13).wrapping_mul(5).wrapping_add(0xe654_6b64);
+    }
+    if !tail.is_empty() {
+        let mut k = 0u32;
+        for (i, byte) in tail.iter().enumerate() {
+            k |= u32::from(*byte) << (8 * i);
+        }
+        h ^= mix(k);
+    }
+    h ^= data.len() as u32;
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x85eb_ca6b);
+    h ^= h >> 13;
+    h = h.wrapping_mul(0xc2b2_ae35);
+    h ^= h >> 16;
+    h as i32
+}
+
+/// Shodan's `http.favicon.hash`: murmur3 of the standard base64 encoding
+/// wrapped at 76 characters with a trailing newline (Python
+/// `base64.encodebytes`), so published hashes compare directly.
+pub fn favicon_hash(bytes: &[u8]) -> i32 {
+    use base64::Engine;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let mut wrapped = String::with_capacity(encoded.len() + encoded.len() / 76 + 1);
+    for line in encoded.as_bytes().chunks(76) {
+        wrapped.push_str(std::str::from_utf8(line).expect("base64 is ascii"));
+        wrapped.push('\n');
+    }
+    murmur3_32(wrapped.as_bytes(), 0)
 }
 
 /// Remove duplicate signals, keeping the highest-confidence entry per

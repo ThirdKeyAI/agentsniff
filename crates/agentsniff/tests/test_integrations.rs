@@ -5,7 +5,8 @@ use agentsniff::integrations::nmap::{
     apply_nmap_xml, classify_service, parse_nmap_xml, ServiceClass,
 };
 use agentsniff::integrations::zeek::{
-    detect_format, parse_conn_line, parse_dns_line, parse_ssl_line, ZeekFormat,
+    detect_format, parse_conn_line, parse_dns_line, parse_fields_header, parse_http_line,
+    parse_ssl_line, ZeekFormat,
 };
 use agentsniff::integrations::{DnsRecord, TlsRecord, TrafficRecord};
 use agentsniff::models::{
@@ -419,4 +420,40 @@ fn test_apply_nmap_xml_import() {
     );
     assert!(agents[0].metadata["nmap_services"].is_array());
     assert!(agents[1].signals.is_empty());
+}
+
+#[test]
+fn test_parse_http_json() {
+    let line = r#"{"ts":1764576000.5,"uid":"C1","id.orig_h":"192.0.2.10","id.orig_p":51000,"id.resp_h":"198.51.100.5","id.resp_p":11434,"method":"GET","host":"198.51.100.5:11434","uri":"/api/tags","user_agent":"ollama-check/1.0","request_body_len":0,"response_body_len":812,"status_code":200}"#;
+    let rec = parse_http_line(line, &[], ZeekFormat::Json).unwrap();
+    assert_eq!(rec.timestamp, 1764576000.5);
+    assert_eq!(
+        rec.src_ip,
+        "192.0.2.10".parse::<std::net::IpAddr>().unwrap()
+    );
+    assert_eq!(
+        rec.dst_ip,
+        "198.51.100.5".parse::<std::net::IpAddr>().unwrap()
+    );
+    assert_eq!(rec.dst_port, 11434);
+    assert_eq!(rec.method, "GET");
+    assert_eq!(rec.host, "198.51.100.5:11434");
+    assert_eq!(rec.uri, "/api/tags");
+    assert_eq!(rec.user_agent, "ollama-check/1.0");
+    assert_eq!(rec.request_body_len, 0);
+    assert_eq!(rec.status_code, Some(200));
+}
+
+#[test]
+fn parse_http_tsv_dash_fields() {
+    let fields = parse_fields_header("#fields\tts\tuid\tid.orig_h\tid.orig_p\tid.resp_h\tid.resp_p\ttrans_depth\tmethod\thost\turi\treferrer\tversion\tuser_agent\torigin\trequest_body_len\tresponse_body_len\tstatus_code");
+    let line = "1764576000.5\tC1\t192.0.2.10\t51000\t198.51.100.5\t8000\t1\tPOST\t-\t/v1/chat/completions\t-\t1.1\t-\t-\t96\t-\t-";
+    let rec = parse_http_line(line, &fields, ZeekFormat::Tsv).unwrap();
+    assert_eq!(rec.dst_port, 8000);
+    assert_eq!(rec.method, "POST");
+    assert_eq!(rec.uri, "/v1/chat/completions");
+    assert_eq!(rec.user_agent, "");
+    assert_eq!(rec.host, "");
+    assert_eq!(rec.request_body_len, 96);
+    assert_eq!(rec.status_code, None);
 }

@@ -10,7 +10,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use serde_json::Value;
 
-use super::{DataSource, DnsRecord, TlsRecord, TrafficRecord};
+use super::{DataSource, DnsRecord, HttpRecord, TlsRecord, TrafficRecord};
 
 const MAX_ZEEK_LOG_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ZEEK_LINE_BYTES: usize = 1024 * 1024;
@@ -97,6 +97,15 @@ impl HasTimestampAndIps for DnsRecord {
 }
 
 impl HasTimestampAndIps for TlsRecord {
+    fn timestamp(&self) -> f64 {
+        self.timestamp
+    }
+    fn involves_target(&self, targets: &HashSet<IpAddr>) -> bool {
+        targets.contains(&self.src_ip) || targets.contains(&self.dst_ip)
+    }
+}
+
+impl HasTimestampAndIps for HttpRecord {
     fn timestamp(&self) -> f64 {
         self.timestamp
     }
@@ -290,6 +299,60 @@ fn parse_ssl_tsv(line: &str, fields: &[String]) -> Option<TlsRecord> {
         ja3_hash,
         subject,
         issuer,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// http.log  →  HttpRecord
+// ---------------------------------------------------------------------------
+
+/// Parse a single line from a Zeek `http.log` file.
+pub fn parse_http_line(line: &str, fields: &[String], format: ZeekFormat) -> Option<HttpRecord> {
+    let line = line.trim();
+    if line.is_empty() || line.starts_with('#') {
+        return None;
+    }
+    match format {
+        ZeekFormat::Json => parse_http_json(line),
+        ZeekFormat::Tsv => parse_http_tsv(line, fields),
+    }
+}
+
+fn parse_http_json(line: &str) -> Option<HttpRecord> {
+    let v: Value = serde_json::from_str(line).ok()?;
+    let text = |key: &str| v[key].as_str().unwrap_or("").to_string();
+    Some(HttpRecord {
+        timestamp: v["ts"].as_f64()?,
+        src_ip: v["id.orig_h"].as_str()?.parse().ok()?,
+        dst_ip: v["id.resp_h"].as_str()?.parse().ok()?,
+        dst_port: u16::try_from(v["id.resp_p"].as_u64()?).ok()?,
+        method: text("method"),
+        host: text("host"),
+        uri: text("uri"),
+        user_agent: text("user_agent"),
+        request_body_len: v["request_body_len"].as_u64().unwrap_or(0),
+        status_code: v["status_code"]
+            .as_u64()
+            .and_then(|code| u16::try_from(code).ok()),
+    })
+}
+
+fn parse_http_tsv(line: &str, fields: &[String]) -> Option<HttpRecord> {
+    let parts: Vec<&str> = line.split('\t').collect();
+    let text = |name: &str| tsv_field_or(&parts, fields, name, "").to_string();
+    Some(HttpRecord {
+        timestamp: tsv_field(&parts, fields, "ts")?.parse().ok()?,
+        src_ip: tsv_field(&parts, fields, "id.orig_h")?.parse().ok()?,
+        dst_ip: tsv_field(&parts, fields, "id.resp_h")?.parse().ok()?,
+        dst_port: tsv_field(&parts, fields, "id.resp_p")?.parse().ok()?,
+        method: text("method"),
+        host: text("host"),
+        uri: text("uri"),
+        user_agent: text("user_agent"),
+        request_body_len: tsv_field(&parts, fields, "request_body_len")
+            .and_then(|len| len.parse().ok())
+            .unwrap_or(0),
+        status_code: tsv_field(&parts, fields, "status_code").and_then(|code| code.parse().ok()),
     })
 }
 
@@ -525,6 +588,16 @@ impl DataSource for ZeekDataSource {
         let path = self.log_dir.join("ssl.log");
         let target_set: HashSet<IpAddr> = targets.iter().copied().collect();
         read_log_file(&path, &target_set, time_window, parse_ssl_line).await
+    }
+
+    async fn load_http(
+        &self,
+        targets: &[IpAddr],
+        time_window: Duration,
+    ) -> anyhow::Result<Vec<HttpRecord>> {
+        let path = self.log_dir.join("http.log");
+        let target_set: HashSet<IpAddr> = targets.iter().copied().collect();
+        read_log_file(&path, &target_set, time_window, parse_http_line).await
     }
 }
 

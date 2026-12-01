@@ -48,6 +48,21 @@ pub struct TlsRecord {
     pub issuer: Option<String>,
 }
 
+/// An HTTP request record (Zeek `http.log`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HttpRecord {
+    pub timestamp: f64,
+    pub src_ip: IpAddr,
+    pub dst_ip: IpAddr,
+    pub dst_port: u16,
+    pub method: String,
+    pub host: String,
+    pub uri: String,
+    pub user_agent: String,
+    pub request_body_len: u64,
+    pub status_code: Option<u16>,
+}
+
 /// Trait for external data sources that provide historical network records.
 #[async_trait]
 pub trait DataSource: Send + Sync {
@@ -68,6 +83,12 @@ pub trait DataSource: Send + Sync {
         targets: &[IpAddr],
         time_window: Duration,
     ) -> anyhow::Result<Vec<TlsRecord>>;
+
+    async fn load_http(
+        &self,
+        targets: &[IpAddr],
+        time_window: Duration,
+    ) -> anyhow::Result<Vec<HttpRecord>>;
 }
 
 /// Trait for post-scan enrichers that add metadata or adjust confidence.

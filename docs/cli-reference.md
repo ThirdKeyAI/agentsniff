@@ -56,7 +56,7 @@ is the same shape as one entry of a scan's `agents[]`.
 - `--timeout` (default 5s) bounds each connection and request. `--max-time` (default 600s) bounds the whole probe.
 - Exit 0 with a record whose `signals` is empty means the target is not an agent. A non-zero exit means a tool failure: a bad argument, a rejected detector, or `--max-time` exceeded.
 
-Approximate requests per detector, for sizing `--max-time` under `--rate`: `endpoint_prober` ~150, `mcp_detector` ~30, `port_scanner` 1, `a2a_detector` 1–3, `tls_fingerprint` 1–2, `agentpin_prober` 1–2.
+Approximate requests per detector, for sizing `--max-time` under `--rate`: `endpoint_prober` ~155, `mcp_detector` ~30, `port_scanner` 1, `a2a_detector` 1–3, `tls_fingerprint` 1–2, `agentpin_prober` 1–2.
 
 ### Stable identifiers
 
@@ -65,7 +65,7 @@ A finding is "still present" when the same `detector` reports the same `signal_t
 | detector | signal_type |
 |----------|-------------|
 | `port_scanner` | `agent_service_identified`, `custom_agent_port_open`, `open_agent_port` |
-| `endpoint_prober` | `framework_header_match`, `framework_endpoint_match`, `agent_metadata_found`, `agent_openapi_spec` |
+| `endpoint_prober` | `framework_header_match`, `framework_endpoint_match`, `framework_favicon_match`, `agent_metadata_found`, `agent_openapi_spec` |
 | `mcp_detector` | `mcp_server_confirmed`, `mcp_agentpin_binding_advertised`, `mcp_tools_enumerated`, `mcp_resources_enumerated`, `mcp_prompts_enumerated` |
 | `a2a_detector` | `a2a_agent_card_discovered`, `a2a_agent_card_signed_untrusted`, `a2a_agent_card_identity_verified`, `a2a_agent_card_signature_invalid` |
 | `agentpin_prober` | `agentpin_unsigned_document` |

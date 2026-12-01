@@ -28,6 +28,9 @@
     "request_user_agents": [
       "agent-zero",
       "agent_zero"
+    ],
+    "favicon_mmh3": [
+      240024025
     ]
   },
   "agentforce": {
@@ -125,6 +128,12 @@
     ],
     "mcp_client_names": [
       "artex"
+    ],
+    "favicon_mmh3": [
+      -576220750,
+      -1356779733,
+      -397770841,
+      -1898746557
     ]
   },
   "autogen": {
@@ -344,6 +353,18 @@
     ],
     "mcp_client_names": [
       "cursor"
+    ]
+  },
+  "cyberstrikeai": {
+    "favicon_mmh3": [
+      -1349384020,
+      -1149488178,
+      -1389405690
+    ]
+  },
+  "decepticon": {
+    "favicon_mmh3": [
+      -1814445533
     ]
   },
   "devin": {
@@ -569,6 +590,11 @@
       "x-langsmith-*"
     ]
   },
+  "lazyown": {
+    "favicon_mmh3": [
+      538162949
+    ]
+  },
   "letta": {
     "probe_paths": [
       "/api/agents",
@@ -707,6 +733,16 @@
       "/rest/workflows"
     ]
   },
+  "nebula": {
+    "favicon_mmh3": [
+      1869598234
+    ]
+  },
+  "neurosploit": {
+    "favicon_mmh3": [
+      -1162147578
+    ]
+  },
   "nextchat": {
     "probe_paths": [
       "/api/openai/v1/chat/completions"
@@ -715,6 +751,11 @@
     "request_user_agents": [
       "nextchat",
       "chatgpt-next-web"
+    ]
+  },
+  "nyxstrike": {
+    "favicon_mmh3": [
+      -1255721562
     ]
   },
   "ollama": {
@@ -798,6 +839,21 @@
       "openhands"
     ]
   },
+  "pentagi": {
+    "favicon_mmh3": [
+      -1596753120
+    ]
+  },
+  "pentest_copilot": {
+    "favicon_mmh3": [
+      1206584273
+    ]
+  },
+  "pentest_harness": {
+    "favicon_mmh3": [
+      1217492563
+    ]
+  },
   "phidata": {
     "probe_paths": [
       "/v1/agent/run",
@@ -858,6 +914,12 @@
     ],
     "response_header_names": [
       "x-rasa-version"
+    ]
+  },
+  "redamon": {
+    "favicon_mmh3": [
+      964522141,
+      -1953467025
     ]
   },
   "rivet": {
@@ -924,6 +986,11 @@
     "probe_paths": [
       "/_stcore/health",
       "/_stcore/host-config"
+    ]
+  },
+  "strix": {
+    "favicon_mmh3": [
+      -566184040
     ]
   },
   "superagi": {
@@ -1029,6 +1096,16 @@
     ],
     "mcp_client_names": [
       "windsurf"
+    ]
+  },
+  "xalgorix": {
+    "favicon_mmh3": [
+      248472114
+    ]
+  },
+  "zerosecurity": {
+    "favicon_mmh3": [
+      221077541
     ]
   }
 }

@@ -76,6 +76,7 @@ For each reachable port, checks:
 - **Response body markers and JSON predicates** from the signed schema
 - **Agent metadata documents** (`/.well-known/agents.json`, `/AGENTS.md`, `/SKILL.md`)
 - **OpenAPI specs** with AI-related content (`/openapi.json`, `/docs`)
+- **Console favicons**, hashed the way Shodan's `http.favicon.hash` does (murmur3 of the base64-encoded icon) and compared with `favicon_mmh3` in the signed catalog. Icons come from `/favicon.ico` and the page's `<link rel="icon">` tags; a match is reported as `framework_favicon_match` at Medium confidence.
 
 Detected frameworks include: LangChain, CrewAI, AutoGen, Dify, Flowise, n8n, PydanticAI, LangGraph, AG2, Haystack, Composio, Letta, Mastra, and many more. Request User-Agent and MCP client-name indicators are kept as passive indicators and are never searched in server response bodies.
 

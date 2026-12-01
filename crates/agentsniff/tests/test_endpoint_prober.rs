@@ -163,3 +163,21 @@ async fn favicon_match_from_link_rel_icon() {
     assert_eq!(favicon[0].evidence["favicon_mmh3"], expected);
     assert_eq!(favicon[0].evidence["port"], port);
 }
+
+#[test]
+fn shipped_catalog_carries_console_favicon_hashes() {
+    let sigs = agentsniff::signatures::SignatureData::load_embedded();
+    let hashes = |name: &str| -> Vec<i64> {
+        sigs.frameworks[name]["favicon_mmh3"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
+            .unwrap_or_default()
+    };
+    assert_eq!(
+        hashes("artex"),
+        vec![-576220750, -1356779733, -397770841, -1898746557]
+    );
+    assert_eq!(hashes("pentagi"), vec![-1596753120]);
+    assert_eq!(hashes("agent_zero"), vec![240024025]);
+    assert_eq!(hashes("zerosecurity"), vec![221077541]);
+}

@@ -16,12 +16,11 @@
 
 ### Dependencies
 
-- `cargo audit` carries a documented, temporary exception for RUSTSEC-2026-0459
-  (SQLite bug in the C library bundled by libsqlite3-sys 0.37, reachable only
-  through an attacker-controlled database and WAL file; AgentSniff opens only
-  its operator-configured database). rusqlite 0.41 fixes it but cannot coexist
-  with sqlx 0.9.0 in one lockfile; the exception goes away with the next sqlx
-  release.
+- rusqlite 0.41 (libsqlite3-sys 0.39.1) now that sqlx 0.9.1 lifts its SQLite
+  cap, closing RUSTSEC-2026-0459 and retiring the temporary audit exception.
+  curve25519-dalek 5.1.0 (RUSTSEC-2026-0620), lettre 0.11.24 (RUSTSEC-2026-0560
+  through 0565), quinn-udp 0.5.16 (RUSTSEC-2026-0538), and url 2.5.9
+  (RUSTSEC-2026-0592).
 
 ## 2.6.1
 

@@ -76,3 +76,90 @@ fn favicon_hash_wraps_base64_like_python_encodebytes() {
     assert_eq!(favicon_hash(&bytes), murmur3_32(wrapped.as_bytes(), 0));
     assert_eq!(favicon_hash(b""), 0);
 }
+
+#[test]
+fn icon_links_collects_same_origin_icon_hrefs() {
+    use agentsniff::detectors::endpoint_prober::icon_links;
+    let html = r#"<html><head>
+      <link rel="stylesheet" href="/app.css">
+      <LINK REL="Icon" HREF="/assets/favicon-CBc3_nbG.ico">
+      <link rel='shortcut icon' href='favicon.svg'>
+      <link rel="apple-touch-icon" href="/nebula-icon-180.png" />
+      <link
+        rel="icon" type="image/svg+xml" href="/logo.svg">
+    </head></html>"#;
+    assert_eq!(
+        icon_links(html),
+        vec![
+            "/assets/favicon-CBc3_nbG.ico",
+            "/favicon.svg",
+            "/nebula-icon-180.png",
+            "/logo.svg"
+        ]
+    );
+}
+
+#[test]
+fn icon_links_skips_absolute_and_data_hrefs() {
+    use agentsniff::detectors::endpoint_prober::icon_links;
+    let html = r#"<link rel="icon" href="https://cdn.example/x.ico"><link rel="icon" href="//cdn.example/y.ico"><link rel="icon" href="data:image/png;base64,AAAA"><link rel="icon">"#;
+    assert!(icon_links(html).is_empty());
+}
+
+/// A console whose page links its icon at /logo.svg; everything else is 404.
+fn console_server() -> u16 {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut buf = [0u8; 4096];
+            let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(200)));
+            let n = stream.read(&mut buf).unwrap_or(0);
+            let request = String::from_utf8_lossy(&buf[..n]);
+            let path = request.split_whitespace().nth(1).unwrap_or("");
+            let (status, body): (&str, &[u8]) = match path {
+                "/" => (
+                    "200 OK",
+                    b"<html><head><link rel=\"icon\" href=\"/logo.svg\"></head></html>",
+                ),
+                "/logo.svg" => ("200 OK", b"<svg/>"),
+                _ => ("404 Not Found", b""),
+            };
+            let _ = write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(body);
+        }
+    });
+    port
+}
+
+#[tokio::test]
+async fn favicon_match_from_link_rel_icon() {
+    use agentsniff::detectors::endpoint_prober::favicon_hash;
+    use agentsniff::models::Confidence;
+    let port = console_server();
+    let expected = favicon_hash(b"<svg/>");
+    let mut config = ScanConfig::default();
+    config.probe_port = Some(port);
+    config.custom_framework_signatures =
+        serde_json::json!({ "console_x": { "favicon_mmh3": [expected] } });
+    let detector = EndpointProberDetector::new(&config);
+    let signals = detector
+        .scan(&["127.0.0.1".parse().unwrap()])
+        .await
+        .unwrap();
+    let favicon: Vec<_> = signals
+        .iter()
+        .filter(|s| s.signal_type == "framework_favicon_match")
+        .collect();
+    assert_eq!(favicon.len(), 1, "{signals:?}");
+    assert_eq!(favicon[0].confidence, Confidence::Medium);
+    assert_eq!(favicon[0].evidence["framework"], "console_x");
+    assert_eq!(favicon[0].evidence["path"], "/logo.svg");
+    assert_eq!(favicon[0].evidence["favicon_mmh3"], expected);
+    assert_eq!(favicon[0].evidence["port"], port);
+}

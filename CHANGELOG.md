@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Detection
+
+- Agent catalog refresh (2026-11-30): new entries for Anthropic's `Claude-Agent`
+  hosted browser, OpenAI's `OAI-AdsBot`, Google's `Google-GeminiNotebook` (and
+  the former `Google-NotebookLM`), Mistral's `MistralAI-Index` and
+  `MistralAI-Training`, and the Web Bot Auth signers of the Browserbase,
+  Hyperbrowser, and Kernel cloud-browser fleets. Meta Muse now carries its
+  `https://muse.ai` signing origin and Meta's crawlers `https://www.meta.com`.
+  Entries their operators document moved from `cdn_directory` to
+  `operator_documented` with the operator page and address list recorded, and
+  every entry checked against its source today has `last_confirmed` set. The
+  Chrome baseline is 158 and eleven hosting networks join `hosting_asns`.
+- The MCP remote-domain overlay allows seventeen more first-party publishers
+  from the official registry (Supabase, Vercel, PostHog, DigitalOcean,
+  Airtable, Wix, Webflow, WorkOS, Amplitude, Resend, Make, Mintlify, Honeycomb,
+  New Relic, Lucid, Railway, Prisma), growing it from 29 to 47 hosts. Twelve
+  more vendor MCP endpoints verified live join `agent_infra_domains`, fifteen
+  inference API hosts join `llm_domains`, and twenty hostnames that no longer
+  resolve leave both lists.
+- ARTEX, the agentic penetration-testing framework seen against financial
+  targets in autumn 2026, and its AntiFox fork: a `frameworks.json` entry with
+  the named user agents, the `X-Artex-Auth` response header, the `artex` MCP
+  client name, and the console ingest route, plus console port 8787 and the
+  recording-proxy port 8788 in `ports.json`. Indicators come from first-hand
+  honeypot captures and the ThreatDefence agentic-attack-detections
+  repository.
+
 ### Gate
 
 - `gate_load`, a cargo example that load- and soak-tests `/check` with a

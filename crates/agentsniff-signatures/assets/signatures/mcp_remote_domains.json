@@ -118,6 +118,24 @@
       "version": "1.0.0"
     },
     {
+      "domain": "mcp.airtable.com",
+      "publisher_verified": true,
+      "server": "com.airtable/mcp",
+      "source_url": "https://mcp.airtable.com/mcp",
+      "status": "active",
+      "updated_at": "2026-05-08T19:18:18.585221Z",
+      "version": "0.1.0"
+    },
+    {
+      "domain": "mcp.amplitude.com",
+      "publisher_verified": true,
+      "server": "com.amplitude/mcp-server",
+      "source_url": "https://mcp.amplitude.com/mcp",
+      "status": "active",
+      "updated_at": "2025-10-16T20:22:46.742037Z",
+      "version": "1.0.0"
+    },
+    {
       "domain": "mcp.apify.com",
       "publisher_verified": true,
       "server": "com.apify/apify-mcp-server",
@@ -145,6 +163,24 @@
       "version": "1.0.0"
     },
     {
+      "domain": "mcp.digitalocean.com",
+      "publisher_verified": true,
+      "server": "com.digitalocean/mcp",
+      "source_url": "https://mcp.digitalocean.com/mcp",
+      "status": "active",
+      "updated_at": "2026-11-13T10:50:24.34624Z",
+      "version": "0.1.1"
+    },
+    {
+      "domain": "mcp.eu.amplitude.com",
+      "publisher_verified": true,
+      "server": "com.amplitude/mcp-server",
+      "source_url": "https://mcp.eu.amplitude.com/mcp",
+      "status": "active",
+      "updated_at": "2025-10-16T20:22:46.742037Z",
+      "version": "1.0.0"
+    },
+    {
       "domain": "mcp.eu.postman.com",
       "publisher_verified": true,
       "server": "com.postman/postman-mcp-server",
@@ -159,8 +195,8 @@
       "server": "ai.exa/exa",
       "source_url": "https://mcp.exa.ai/mcp",
       "status": "active",
-      "updated_at": "2026-09-23T00:29:56.602357Z",
-      "version": "3.4.1"
+      "updated_at": "2026-11-19T20:45:09.888185Z",
+      "version": "3.5.1"
     },
     {
       "domain": "mcp.figma.com",
@@ -172,6 +208,15 @@
       "version": "1.0.3"
     },
     {
+      "domain": "mcp.honeycomb.io",
+      "publisher_verified": true,
+      "server": "io.honeycomb/mcp",
+      "source_url": "https://mcp.honeycomb.io/mcp",
+      "status": "active",
+      "updated_at": "2026-04-29T03:04:25.68467Z",
+      "version": "1.0.0"
+    },
+    {
       "domain": "mcp.linear.app",
       "publisher_verified": true,
       "server": "app.linear/linear",
@@ -179,6 +224,33 @@
       "status": "active",
       "updated_at": "2026-10-22T16:47:17.1938Z",
       "version": "1.0.2"
+    },
+    {
+      "domain": "mcp.lucid.app",
+      "publisher_verified": true,
+      "server": "app.lucid.mcp/lucid",
+      "source_url": "https://mcp.lucid.app/mcp",
+      "status": "active",
+      "updated_at": "2026-06-15T19:47:03.01253Z",
+      "version": "1.0.0"
+    },
+    {
+      "domain": "mcp.make.com",
+      "publisher_verified": true,
+      "server": "com.make/mcp-server",
+      "source_url": "https://mcp.make.com/v2",
+      "status": "active",
+      "updated_at": "2026-10-29T15:41:56.058984Z",
+      "version": "2.0.0"
+    },
+    {
+      "domain": "mcp.mintlify.com",
+      "publisher_verified": true,
+      "server": "com.mintlify/adminmcp",
+      "source_url": "https://mcp.mintlify.com",
+      "status": "active",
+      "updated_at": "2026-10-16T15:27:15.367008Z",
+      "version": "1.0.0"
     },
     {
       "domain": "mcp.monday.com",
@@ -199,13 +271,22 @@
       "version": "2.0.0"
     },
     {
+      "domain": "mcp.newrelic.com",
+      "publisher_verified": true,
+      "server": "com.newrelic/mcp-server",
+      "source_url": "https://mcp.newrelic.com/mcp",
+      "status": "active",
+      "updated_at": "2025-10-28T12:41:00.264589Z",
+      "version": "0.1.0"
+    },
+    {
       "domain": "mcp.notion.com",
       "publisher_verified": true,
       "server": "com.notion/mcp",
       "source_url": "https://mcp.notion.com/sse",
       "status": "active",
-      "updated_at": "2025-09-11T22:25:50.737872Z",
-      "version": "1.0.1"
+      "updated_at": "2026-11-30T19:36:23.160943Z",
+      "version": "1.2.0"
     },
     {
       "domain": "mcp.paypal.com",
@@ -214,6 +295,15 @@
       "source_url": "https://mcp.paypal.com/sse",
       "status": "active",
       "updated_at": "2025-10-28T19:34:19.455268Z",
+      "version": "1.0.0"
+    },
+    {
+      "domain": "mcp.posthog.com",
+      "publisher_verified": true,
+      "server": "com.posthog/mcp",
+      "source_url": "https://mcp.posthog.com/mcp",
+      "status": "active",
+      "updated_at": "2026-11-22T03:14:45.351905Z",
       "version": "1.0.0"
     },
     {
@@ -226,6 +316,33 @@
       "version": "2.9.1"
     },
     {
+      "domain": "mcp.prisma.io",
+      "publisher_verified": true,
+      "server": "io.prisma/mcp",
+      "source_url": "https://mcp.prisma.io/mcp",
+      "status": "active",
+      "updated_at": "2026-10-26T11:11:05.276296Z",
+      "version": "1.1.0"
+    },
+    {
+      "domain": "mcp.railway.com",
+      "publisher_verified": true,
+      "server": "com.railway/mcp",
+      "source_url": "https://mcp.railway.com/",
+      "status": "active",
+      "updated_at": "2026-04-22T14:41:31.685851Z",
+      "version": "1.0.0"
+    },
+    {
+      "domain": "mcp.resend.com",
+      "publisher_verified": true,
+      "server": "com.resend/mcp",
+      "source_url": "https://mcp.resend.com/mcp",
+      "status": "active",
+      "updated_at": "2026-11-26T23:32:25.140151Z",
+      "version": "1.2.3"
+    },
+    {
       "domain": "mcp.stripe.com",
       "publisher_verified": true,
       "server": "com.stripe/mcp",
@@ -235,13 +352,58 @@
       "version": "0.2.4"
     },
     {
+      "domain": "mcp.supabase.com",
+      "publisher_verified": true,
+      "server": "com.supabase/mcp",
+      "source_url": "https://mcp.supabase.com/mcp",
+      "status": "active",
+      "updated_at": "2026-07-17T09:08:22.938853Z",
+      "version": "0.9.0"
+    },
+    {
+      "domain": "mcp.vercel.com",
+      "publisher_verified": true,
+      "server": "com.vercel/vercel-mcp",
+      "source_url": "https://mcp.vercel.com",
+      "status": "active",
+      "updated_at": "2026-01-14T18:38:33.404454Z",
+      "version": "0.0.3"
+    },
+    {
+      "domain": "mcp.webflow.com",
+      "publisher_verified": true,
+      "server": "com.webflow/mcp",
+      "source_url": "https://mcp.webflow.com/mcp",
+      "status": "active",
+      "updated_at": "2025-10-27T21:00:28.378216Z",
+      "version": "2.0.0"
+    },
+    {
+      "domain": "mcp.wix.com",
+      "publisher_verified": true,
+      "server": "com.wix/wixel",
+      "source_url": "https://mcp.wix.com/wixel?ref=mcp-registry",
+      "status": "active",
+      "updated_at": "2026-11-25T08:40:09.012467Z",
+      "version": "1.0.2"
+    },
+    {
+      "domain": "mcp.workos.com",
+      "publisher_verified": true,
+      "server": "com.workos/mcp",
+      "source_url": "https://mcp.workos.com/mcp",
+      "status": "active",
+      "updated_at": "2026-09-03T20:00:37.956195Z",
+      "version": "1.0.0"
+    },
+    {
       "domain": "mcp.zapier.com",
       "publisher_verified": true,
       "server": "com.zapier/mcp",
       "source_url": "https://mcp.zapier.com/api/v1/connect",
       "status": "active",
-      "updated_at": "2026-07-29T18:56:40.112909Z",
-      "version": "1.0.1"
+      "updated_at": "2026-11-18T15:37:01.882383Z",
+      "version": "1.0.2"
     },
     {
       "domain": "observability.mcp.cloudflare.com",
@@ -262,23 +424,40 @@
       "version": "1.0.0"
     }
   ],
-  "generated_at": "2026-11-07T05:41:16.683600Z",
+  "generated_at": "2026-12-01T05:49:41.207503Z",
   "policy": {
     "allowed_publishers": [
       "ai.exa",
       "app.linear",
+      "app.lucid.mcp",
+      "com.airtable",
+      "com.amplitude",
       "com.apify",
       "com.atlassian",
       "com.canva.mcp",
       "com.cloudflare.mcp",
+      "com.digitalocean",
       "com.figma.mcp",
+      "com.make",
+      "com.mintlify",
       "com.monday",
       "com.neon",
+      "com.newrelic",
       "com.notion",
       "com.paypal.mcp",
+      "com.posthog",
       "com.postman",
+      "com.railway",
+      "com.resend",
       "com.stripe",
-      "com.zapier"
+      "com.supabase",
+      "com.vercel",
+      "com.webflow",
+      "com.wix",
+      "com.workos",
+      "com.zapier",
+      "io.honeycomb",
+      "io.prisma"
     ],
     "maximum_entries": 500,
     "require_active": true,

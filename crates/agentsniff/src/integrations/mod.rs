@@ -84,11 +84,15 @@ pub trait DataSource: Send + Sync {
         time_window: Duration,
     ) -> anyhow::Result<Vec<TlsRecord>>;
 
+    /// HTTP request records. Sources written before `http.log` support
+    /// inherit an empty result, so adding this method broke no implementor.
     async fn load_http(
         &self,
-        targets: &[IpAddr],
-        time_window: Duration,
-    ) -> anyhow::Result<Vec<HttpRecord>>;
+        _targets: &[IpAddr],
+        _time_window: Duration,
+    ) -> anyhow::Result<Vec<HttpRecord>> {
+        Ok(Vec::new())
+    }
 }
 
 /// Trait for post-scan enrichers that add metadata or adjust confidence.

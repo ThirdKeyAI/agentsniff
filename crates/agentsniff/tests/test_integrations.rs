@@ -743,3 +743,59 @@ fn shipped_catalog_names_model_server_scanners() {
         .iter()
         .all(|framework| framework != "model_server_scanner"));
 }
+
+#[test]
+fn parse_http_bounds_user_agent_length() {
+    // '€' is three bytes, so a 512-byte cap lands between characters at 510.
+    let ua = "€".repeat(1000);
+    let json = format!(
+        r#"{{"ts":1.0,"id.orig_h":"192.0.2.10","id.resp_h":"198.51.100.5","id.resp_p":80,"user_agent":"{ua}"}}"#
+    );
+    let rec = parse_http_line(&json, &[], ZeekFormat::Json).unwrap();
+    assert_eq!(rec.user_agent.len(), 510);
+    assert!(rec.user_agent.chars().all(|c| c == '€'));
+
+    let fields = parse_fields_header("#fields\tts\tid.orig_h\tid.resp_h\tid.resp_p\tuser_agent");
+    let tsv = format!("1.0\t192.0.2.10\t198.51.100.5\t80\t{ua}");
+    let rec = parse_http_line(&tsv, &fields, ZeekFormat::Tsv).unwrap();
+    assert_eq!(rec.user_agent.len(), 510);
+}
+
+/// A data source written before http.log support still compiles and reads
+/// as having no HTTP records.
+struct NoHttp;
+
+#[async_trait::async_trait]
+impl agentsniff::integrations::DataSource for NoHttp {
+    async fn load_traffic(
+        &self,
+        _targets: &[std::net::IpAddr],
+        _time_window: std::time::Duration,
+    ) -> anyhow::Result<Vec<TrafficRecord>> {
+        Ok(Vec::new())
+    }
+    async fn load_dns(
+        &self,
+        _targets: &[std::net::IpAddr],
+        _time_window: std::time::Duration,
+    ) -> anyhow::Result<Vec<DnsRecord>> {
+        Ok(Vec::new())
+    }
+    async fn load_tls(
+        &self,
+        _targets: &[std::net::IpAddr],
+        _time_window: std::time::Duration,
+    ) -> anyhow::Result<Vec<TlsRecord>> {
+        Ok(Vec::new())
+    }
+}
+
+#[tokio::test]
+async fn data_source_load_http_defaults_to_empty() {
+    use agentsniff::integrations::DataSource;
+    let records = NoHttp
+        .load_http(&[], std::time::Duration::ZERO)
+        .await
+        .unwrap();
+    assert!(records.is_empty());
+}

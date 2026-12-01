@@ -17,6 +17,18 @@ use crate::models::{Confidence, DetectorType, Signal};
 const MAX_ZEEK_LOG_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ZEEK_LINE_BYTES: usize = 1024 * 1024;
 const MAX_ZEEK_RECORDS: usize = 100_000;
+/// A request's user agent is attacker-chosen and lands in signal evidence,
+/// so it is cut here rather than letting one request oversize a signal.
+const MAX_USER_AGENT_BYTES: usize = 512;
+
+/// The first `max` bytes of `s`, cut on a character boundary.
+fn bounded(s: &str, max: usize) -> String {
+    let mut end = max.min(s.len());
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    s[..end].to_string()
+}
 
 /// The two output formats supported by Zeek.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -331,7 +343,7 @@ fn parse_http_json(line: &str) -> Option<HttpRecord> {
         method: text("method"),
         host: text("host"),
         uri: text("uri"),
-        user_agent: text("user_agent"),
+        user_agent: bounded(&text("user_agent"), MAX_USER_AGENT_BYTES),
         request_body_len: v["request_body_len"].as_u64().unwrap_or(0),
         status_code: v["status_code"]
             .as_u64()
@@ -350,7 +362,7 @@ fn parse_http_tsv(line: &str, fields: &[String]) -> Option<HttpRecord> {
         method: text("method"),
         host: text("host"),
         uri: text("uri"),
-        user_agent: text("user_agent"),
+        user_agent: bounded(&text("user_agent"), MAX_USER_AGENT_BYTES),
         request_body_len: tsv_field(&parts, fields, "request_body_len")
             .and_then(|len| len.parse().ok())
             .unwrap_or(0),

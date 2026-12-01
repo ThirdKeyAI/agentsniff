@@ -5,9 +5,10 @@ use agentsniff::integrations::nmap::{
     apply_nmap_xml, classify_service, parse_nmap_xml, ServiceClass,
 };
 use agentsniff::integrations::zeek::{
-    detect_format, parse_conn_line, parse_dns_line, parse_fields_header, parse_http_line,
-    parse_ssl_line, ZeekFormat,
+    detect_format, http_signals, parse_conn_line, parse_dns_line, parse_fields_header,
+    parse_http_line, parse_ssl_line, ZeekFormat,
 };
+use agentsniff::integrations::HttpRecord;
 use agentsniff::integrations::{DnsRecord, TlsRecord, TrafficRecord};
 use agentsniff::models::{
     Confidence, DetectedAgent, DetectorType, Signal, NON_AGENT_SERVICES_SIGNAL,
@@ -456,4 +457,272 @@ fn parse_http_tsv_dash_fields() {
     assert_eq!(rec.host, "");
     assert_eq!(rec.request_body_len, 96);
     assert_eq!(rec.status_code, None);
+}
+
+fn rec(
+    ts: f64,
+    src: &str,
+    dst: &str,
+    port: u16,
+    method: &str,
+    uri: &str,
+    ua: &str,
+    body: u64,
+) -> HttpRecord {
+    HttpRecord {
+        timestamp: ts,
+        src_ip: src.parse().unwrap(),
+        dst_ip: dst.parse().unwrap(),
+        dst_port: port,
+        method: method.to_string(),
+        host: format!("{dst}:{port}"),
+        uri: uri.to_string(),
+        user_agent: ua.to_string(),
+        request_body_len: body,
+        status_code: Some(200),
+    }
+}
+
+fn scanner_frameworks() -> serde_json::Value {
+    serde_json::json!({ "scanner_x": { "request_user_agents": ["ollama-check/"] } })
+}
+
+fn of_type<'a>(
+    sigs: &'a [agentsniff::models::Signal],
+    t: &str,
+) -> Vec<&'a agentsniff::models::Signal> {
+    sigs.iter().filter(|s| s.signal_type == t).collect()
+}
+
+#[test]
+fn user_agent_signal_once_per_client_and_framework() {
+    let recs = vec![
+        rec(
+            1.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "GET",
+            "/",
+            "ollama-check/1.0",
+            0,
+        ),
+        rec(
+            2.0,
+            "192.0.2.10",
+            "198.51.100.6",
+            11434,
+            "GET",
+            "/",
+            "ollama-check/1.0",
+            0,
+        ),
+        rec(
+            3.0,
+            "192.0.2.11",
+            "198.51.100.6",
+            11434,
+            "GET",
+            "/",
+            "curl/8.5",
+            0,
+        ),
+    ];
+    let sigs = http_signals(&recs, &scanner_frameworks());
+    let ua = of_type(&sigs, "framework_user_agent");
+    assert_eq!(ua.len(), 1, "{sigs:?}");
+    assert_eq!(ua[0].confidence, Confidence::High);
+    assert_eq!(ua[0].evidence["ip"], "192.0.2.10");
+    assert_eq!(ua[0].evidence["framework"], "scanner_x");
+    assert_eq!(ua[0].evidence["user_agent"], "ollama-check/1.0");
+    assert_eq!(ua[0].evidence["target"], "198.51.100.5:11434");
+    assert_eq!(ua[0].evidence["count"], 2);
+    assert_eq!(ua[0].evidence["source"], "zeek");
+}
+
+#[test]
+fn pair_rule_fires_for_list_then_tiny_completion() {
+    let recs = vec![
+        rec(
+            10.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "GET",
+            "/api/tags",
+            "curl/8.5",
+            0,
+        ),
+        rec(
+            11.4,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "POST",
+            "/api/chat",
+            "curl/8.5",
+            96,
+        ),
+    ];
+    let sigs = http_signals(&recs, &scanner_frameworks());
+    let probe = of_type(&sigs, "model_server_probe");
+    assert_eq!(probe.len(), 1, "{sigs:?}");
+    assert_eq!(probe[0].confidence, Confidence::Medium);
+    assert_eq!(probe[0].evidence["ip"], "192.0.2.10");
+    assert_eq!(probe[0].evidence["target"], "198.51.100.5:11434");
+    assert_eq!(probe[0].evidence["user_agent"], "curl/8.5");
+    assert_eq!(probe[0].evidence["list_path"], "/api/tags");
+    assert_eq!(probe[0].evidence["completion_path"], "/api/chat");
+    assert_eq!(probe[0].evidence["request_body_len"], 96);
+    assert_eq!(probe[0].evidence["source"], "zeek");
+    assert!((probe[0].evidence["gap_seconds"].as_f64().unwrap() - 1.4).abs() < 1e-6);
+}
+
+#[test]
+fn pair_rule_is_high_when_user_agent_names_a_framework() {
+    let recs = vec![
+        rec(
+            10.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            8000,
+            "GET",
+            "/v1/models?x=1",
+            "ollama-check/1.0",
+            0,
+        ),
+        rec(
+            10.2,
+            "192.0.2.10",
+            "198.51.100.5",
+            8000,
+            "POST",
+            "/v1/chat/completions",
+            "ollama-check/1.0",
+            120,
+        ),
+    ];
+    let sigs = http_signals(&recs, &scanner_frameworks());
+    let probe = of_type(&sigs, "model_server_probe");
+    assert_eq!(probe.len(), 1, "{sigs:?}");
+    assert_eq!(probe[0].confidence, Confidence::High);
+    assert_eq!(probe[0].evidence["list_path"], "/v1/models");
+}
+
+#[test]
+fn pair_rule_ignores_groups_with_extra_requests() {
+    let recs = vec![
+        rec(
+            10.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "GET",
+            "/api/tags",
+            "curl/8.5",
+            0,
+        ),
+        rec(
+            11.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "POST",
+            "/api/chat",
+            "curl/8.5",
+            96,
+        ),
+        rec(
+            12.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "POST",
+            "/api/chat",
+            "curl/8.5",
+            2048,
+        ),
+    ];
+    assert!(of_type(
+        &http_signals(&recs, &scanner_frameworks()),
+        "model_server_probe"
+    )
+    .is_empty());
+}
+
+#[test]
+fn pair_rule_rejects_slow_or_large_pairs() {
+    let slow = vec![
+        rec(
+            10.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "GET",
+            "/api/tags",
+            "curl/8.5",
+            0,
+        ),
+        rec(
+            12.5,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "POST",
+            "/api/chat",
+            "curl/8.5",
+            96,
+        ),
+    ];
+    let large = vec![
+        rec(
+            10.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "GET",
+            "/api/tags",
+            "curl/8.5",
+            0,
+        ),
+        rec(
+            11.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "POST",
+            "/api/chat",
+            "curl/8.5",
+            4096,
+        ),
+    ];
+    let reversed = vec![
+        rec(
+            10.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "POST",
+            "/api/chat",
+            "curl/8.5",
+            96,
+        ),
+        rec(
+            11.0,
+            "192.0.2.10",
+            "198.51.100.5",
+            11434,
+            "GET",
+            "/api/tags",
+            "curl/8.5",
+            0,
+        ),
+    ];
+    for recs in [slow, large, reversed] {
+        assert!(of_type(
+            &http_signals(&recs, &scanner_frameworks()),
+            "model_server_probe"
+        )
+        .is_empty());
+    }
 }

@@ -1,6 +1,6 @@
 //! Zeek log data source — supports both JSON-lines and TSV output formats.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::net::IpAddr;
@@ -11,6 +11,8 @@ use async_trait::async_trait;
 use serde_json::Value;
 
 use super::{DataSource, DnsRecord, HttpRecord, TlsRecord, TrafficRecord};
+use crate::detectors::endpoint_prober::match_request_user_agent;
+use crate::models::{Confidence, DetectorType, Signal};
 
 const MAX_ZEEK_LOG_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ZEEK_LINE_BYTES: usize = 1024 * 1024;
@@ -354,6 +356,128 @@ fn parse_http_tsv(line: &str, fields: &[String]) -> Option<HttpRecord> {
             .unwrap_or(0),
         status_code: tsv_field(&parts, fields, "status_code").and_then(|code| code.parse().ok()),
     })
+}
+
+// ---------------------------------------------------------------------------
+// Passive HTTP analysis
+// ---------------------------------------------------------------------------
+
+/// Model-list paths a scanner reads before validating an inference server.
+const MODEL_LIST_PATHS: &[&str] = &["/v1/models", "/api/tags"];
+/// Completion paths the validating request goes to.
+const COMPLETION_PATHS: &[&str] = &[
+    "/v1/chat/completions",
+    "/v1/completions",
+    "/v1/messages",
+    "/api/chat",
+    "/api/generate",
+];
+/// The validating request follows the model list this quickly ...
+const PROBE_PAIR_MAX_GAP_SECS: f64 = 2.0;
+/// ... and carries a prompt this small.
+const PROBE_PAIR_MAX_BODY_BYTES: u64 = 1024;
+
+/// Passive signals from HTTP request records: clients whose user agent names a
+/// framework in the catalog, and the model-list-then-tiny-prompt pair that
+/// scanners use to validate an inference endpoint.
+pub fn http_signals(records: &[HttpRecord], frameworks: &Value) -> Vec<Signal> {
+    let mut signals = Vec::new();
+
+    // One signal per (client, framework): first target seen and a request count.
+    let mut by_client: BTreeMap<(String, String), (String, String, u64)> = BTreeMap::new();
+    for rec in records.iter().filter(|rec| !rec.user_agent.is_empty()) {
+        for framework in match_request_user_agent(frameworks, &rec.user_agent) {
+            by_client
+                .entry((rec.src_ip.to_string(), framework))
+                .or_insert_with(|| {
+                    (
+                        rec.user_agent.clone(),
+                        format!("{}:{}", rec.dst_ip, rec.dst_port),
+                        0,
+                    )
+                })
+                .2 += 1;
+        }
+    }
+    for ((ip, framework), (user_agent, target, count)) in by_client {
+        signals.push(Signal::new(
+            DetectorType::Zeek,
+            "framework_user_agent".to_string(),
+            format!("Zeek: {framework} user agent {user_agent} from {ip}"),
+            Confidence::High,
+            serde_json::json!({
+                "ip": ip,
+                "user_agent": user_agent,
+                "framework": framework,
+                "target": target,
+                "count": count,
+                "source": "zeek",
+            }),
+        ));
+    }
+
+    // ponytail: a group must be exactly the pair; a scanner that also fetches
+    // / first is missed. Loosen to "no other large request" if captures show it.
+    let mut groups: BTreeMap<(IpAddr, IpAddr, u16), Vec<&HttpRecord>> = BTreeMap::new();
+    for rec in records {
+        groups
+            .entry((rec.src_ip, rec.dst_ip, rec.dst_port))
+            .or_default()
+            .push(rec);
+    }
+    for ((src, dst, port), mut group) in groups {
+        if group.len() != 2 {
+            continue;
+        }
+        group.sort_by(|a, b| a.timestamp.total_cmp(&b.timestamp));
+        let (list, completion) = (group[0], group[1]);
+        let list_path = request_path(&list.uri);
+        let completion_path = request_path(&completion.uri);
+        let gap = completion.timestamp - list.timestamp;
+        let is_pair = list.method.eq_ignore_ascii_case("GET")
+            && MODEL_LIST_PATHS.contains(&list_path)
+            && completion.method.eq_ignore_ascii_case("POST")
+            && COMPLETION_PATHS.contains(&completion_path)
+            && completion.request_body_len < PROBE_PAIR_MAX_BODY_BYTES
+            && gap <= PROBE_PAIR_MAX_GAP_SECS;
+        if !is_pair {
+            continue;
+        }
+        let named_tool = !match_request_user_agent(frameworks, &completion.user_agent).is_empty();
+        let target = format!("{dst}:{port}");
+        signals.push(Signal::new(
+            DetectorType::Zeek,
+            "model_server_probe".to_string(),
+            format!(
+                "Zeek: model-server probe from {src} against {target} ({list_path} then {completion_path} in {gap:.1} s)"
+            ),
+            if named_tool {
+                Confidence::High
+            } else {
+                Confidence::Medium
+            },
+            serde_json::json!({
+                "ip": src.to_string(),
+                "target": target,
+                "user_agent": completion.user_agent,
+                "list_path": list_path,
+                "completion_path": completion_path,
+                "request_body_len": completion.request_body_len,
+                "gap_seconds": gap,
+                "source": "zeek",
+            }),
+        ));
+    }
+
+    signals
+}
+
+/// The path of a request URI without query or fragment or a trailing slash.
+fn request_path(uri: &str) -> &str {
+    let path = uri.split(['?', '#']).next().unwrap_or(uri);
+    path.strip_suffix('/')
+        .filter(|p| !p.is_empty())
+        .unwrap_or(path)
 }
 
 // ---------------------------------------------------------------------------

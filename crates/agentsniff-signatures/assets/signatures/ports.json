@@ -32,5 +32,7 @@
   "8888": ["jupyter", "agent_notebook"],
   "30000": ["sglang"],
   "50051": ["weaviate_grpc"],
-  "65432": ["continue_dev"]
+  "65432": ["continue_dev"],
+  "8787": ["artex"],
+  "8788": ["artex_proxy"]
 }

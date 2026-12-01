@@ -1,11 +1,9 @@
 [advisories]
-# RUSTSEC-2026-0459 (CVE-2026-119375): SQLite bug in the C library bundled by
-# libsqlite3-sys 0.37, reachable only by opening an attacker-controlled database
-# together with a crafted WAL file. AgentSniff opens only the operator-configured
-# `sqlite_path` database and its own backup snapshots, never a file supplied over
-# the network. The fix is libsqlite3-sys 0.39 via rusqlite 0.41, but sqlx-sqlite
-# 0.9.0 caps libsqlite3-sys below 0.38 and the `links = "sqlite3"` rule forbids
-# two copies even though the sqlx sqlite backend is never enabled here. sqlx main
-# already allows < 0.40; remove this entry and bump rusqlite to 0.41 as soon as
-# sqlx 0.9.1 (or later) is on crates.io. Added 2026-11-09.
-ignore = ["RUSTSEC-2026-0459"]
+# RUSTSEC-2026-0543: chrono is flagged unmaintained. This is an informational
+# advisory with no vulnerability and no patched version; every release is
+# listed, 0.4.45 included. chrono does date parsing and formatting in
+# agentsniff and agentsniff-gate and arrives transitively through agentpin.
+# The RustSec recommendation is jiff or time; that migration touches eight
+# files here plus an agentpin release and is tracked as a follow-up. Remove
+# this entry when the migration lands. Added 2026-11-30.
+ignore = ["RUSTSEC-2026-0543"]

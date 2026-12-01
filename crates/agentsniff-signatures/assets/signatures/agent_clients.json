@@ -5,9 +5,9 @@
     "notes": "User-agent tokens and Signature-Agent origins are self-asserted presence evidence. Only a Web Bot Auth signature verified against an operator-pinned key establishes identity. Entries record provenance as lab_observed, operator_documented, cdn_directory, or third_party_reported, and last_confirmed is the date their identifiers were last checked against a live source."
   },
   "browser_baseline": {
-    "chrome_stable_major": 157,
-    "captured_at": "2026-11-04",
-    "source": "https://chromereleases.googleblog.com/"
+    "chrome_stable_major": 158,
+    "captured_at": "2026-11-30",
+    "source": "https://chromiumdash.appspot.com/releases?platform=Linux"
   },
   "agents": [
     {
@@ -16,19 +16,21 @@
       "operator": "Meta",
       "kind": "cloud_browser_agent",
       "user_agent_tokens": ["muse-", "Meta-ExternalTest"],
-      "signature_agents": [],
+      "signature_agents": ["https://muse.ai"],
       "operator_asns": [32934],
       "status": "third_party_reported",
       "confidence": "medium",
-      "notes": "Drives a cloud Chromium that presents desktop Chrome on Linux with no agent token. Live captures (DataDome, Q3 2026) exit 81% from Cloudflare and 18% from Fastly addresses, not Meta's AS32934, so the operator ASN is supporting evidence that rarely applies. Meta began signing a small share of requests with Web Bot Auth around 2026-10-12 without publishing a Signature-Agent origin; Meta-ExternalTest is the user agent those early signed requests reportedly carried. The muse- token comes from the Cloudflare Radar directory and is not in Meta's crawler documentation.",
+      "notes": "Drives a cloud Chromium that presents desktop Chrome on Linux with no agent token. Live captures (DataDome, Q3 2026) exit 81% from Cloudflare and 18% from Fastly addresses, not Meta's AS32934, so the operator ASN is supporting evidence that rarely applies. Meta began signing a small share of requests with Web Bot Auth around 2026-10-12 without publishing a Signature-Agent origin; Meta-ExternalTest is the user agent those early signed requests reportedly carried. The muse- token comes from the Cloudflare Radar directory and is not in Meta's crawler documentation. Since 2026-11-09 Muse signs part of its traffic with Web Bot Auth as https://muse.ai (two Ed25519 keys in the directory on 2026-11-30); before that it signed as https://www.meta.com, the directory Meta's crawlers still use. DataDome put the signed share near half on 2026-11-10, so the unsigned profile above still matters.",
       "sources": [
         "https://ppc.land/metas-muse-agent-gains-a-signed-id-in-a-quiet-test-datadome-finds/",
         "https://www.botify.com/blog/meta-muse",
         "https://aicrawlercheck.com/blog/meta-muse-ai-agent-website-guide",
-        "https://fingerprint.com/blog/how-to-detect-meta-muse-ai-agent/"
+        "https://fingerprint.com/blog/how-to-detect-meta-muse-ai-agent/",
+        "https://datadome.co/threat-research/meta-muse-now-signs-as-muse-ai/",
+        "https://muse.ai/.well-known/http-message-signatures-directory"
       ],
-      "aliases": ["Meta Muse", "muse"],
-      "last_confirmed": ""
+      "aliases": ["Meta Muse", "muse", "Muse.ai"],
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "meta_muse_text_fetch",
@@ -40,13 +42,14 @@
       "operator_asns": [],
       "status": "third_party_reported",
       "confidence": "medium",
-      "notes": "Muse's text-only fetches, which do not run JavaScript, are reported to arrive under Meta's Meta-WebIndexer crawler name. Meta documents the crawler; the link to Muse sessions is a third-party observation. Some of these requests are also signed with Web Bot Auth since 2026-10-12.",
+      "notes": "Muse's text-only fetches, which do not run JavaScript, are reported to arrive under Meta's Meta-WebIndexer crawler name. Meta documents the crawler; the link to Muse sessions is a third-party observation. Some of these requests are also signed with Web Bot Auth since 2026-10-12. Meta documents meta-webindexer as improving Meta AI search results. Hyperwatch observed it signing as https://www.meta.com, which this catalog maps to meta_crawlers.",
       "sources": [
         "https://ppc.land/metas-muse-agent-gains-a-signed-id-in-a-quiet-test-datadome-finds/",
-        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/"
+        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/",
+        "https://github.com/hyperwatch/hyperwatch/pull/745"
       ],
       "aliases": ["Meta-WebIndexer"],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "xai_grok_bot",
@@ -67,7 +70,7 @@
         "https://fingerprint.com/blog/how-to-detect-grok-bot/"
       ],
       "aliases": ["GrokAgent"],
-      "last_confirmed": "2026-11-04"
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "xai_grok_crawlers",
@@ -104,7 +107,7 @@
         "https://github.com/adobe/helix-rum-collector/issues/675"
       ],
       "aliases": ["dots", "ChatGPT agent", "ChatGPT Work cloud browser"],
-      "last_confirmed": "2026-11-04"
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "openai_chatgpt_user",
@@ -114,12 +117,15 @@
       "user_agent_tokens": ["ChatGPT-User"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "OpenAI documents ChatGPT-User for user-asked fetches, Custom GPTs, and GPT Actions; egress list https://openai.com/chatgpt-user.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://developers.openai.com/api/docs/bots"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "openai_crawlers",
@@ -129,12 +135,30 @@
       "user_agent_tokens": ["GPTBot", "OAI-SearchBot"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Egress lists https://openai.com/gptbot.json and https://openai.com/searchbot.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://developers.openai.com/api/docs/bots"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "openai_ads_bot",
+      "name": "OAI-AdsBot",
+      "operator": "OpenAI",
+      "kind": "crawler",
+      "user_agent_tokens": ["OAI-AdsBot"],
+      "signature_agents": [],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "high",
+      "notes": "Fetches landing pages submitted as ChatGPT ads to check them against policy and visits only submitted pages. Egress list https://openai.com/adsbot.json.",
+      "sources": ["https://developers.openai.com/api/docs/bots"],
+      "aliases": [],
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "anthropic_claude_user",
@@ -144,12 +168,15 @@
       "user_agent_tokens": ["Claude-User"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Egress list https://claude.com/crawling/bots.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "anthropic_crawlers",
@@ -159,12 +186,30 @@
       "user_agent_tokens": ["ClaudeBot", "Claude-SearchBot"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Egress list https://claude.com/crawling/bots.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "anthropic_claude_agent",
+      "name": "Claude-Agent (Anthropic-hosted browser)",
+      "operator": "Anthropic",
+      "kind": "cloud_browser_agent",
+      "user_agent_tokens": ["Claude-Agent"],
+      "signature_agents": [],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "high",
+      "notes": "A real Chrome on Anthropic infrastructure driven by Claude at a user's direction (Claude Duet and similar). The browser's own user agent carries the added Claude-Agent token; match the token, not the full string. Egress addresses are published under Claude-Agent at https://claude.com/.well-known/sail. No Web Bot Auth directory was served by claude.com, claude.ai, or anthropic.com on 2026-11-30.",
+      "sources": ["https://support.claude.com/en/articles/18234133-how-do-anthropic-hosted-browsers-identify-themselves-when-they-browse-the-web-on-a-user-s-behalf"],
+      "aliases": ["Claude Duet hosted browser", "Anthropic-hosted browser"],
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "perplexity_user",
@@ -174,12 +219,15 @@
       "user_agent_tokens": ["Perplexity-User"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Egress list https://www.perplexity.ai/perplexity-user.json; generally ignores robots.txt because a user asked.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://docs.perplexity.ai/guides/bots"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "perplexity_crawlers",
@@ -189,12 +237,15 @@
       "user_agent_tokens": ["PerplexityBot"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Egress list https://www.perplexity.ai/perplexitybot.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://docs.perplexity.ai/guides/bots"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "google_agent",
@@ -209,7 +260,7 @@
       "notes": "Google lists Google-Agent among its user-triggered fetchers, publishes the egress ranges in user-triggered-agents.json, and says it is experimenting with Web Bot Auth under the https://agent.bot.goog identity.",
       "sources": ["https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent"],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "google_crawlers",
@@ -219,12 +270,30 @@
       "user_agent_tokens": ["Google-CloudVertexBot"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Crawls that site owners request to build Vertex AI Agents; no effect on Search. Google-Extended is a robots.txt-only token, not a user agent.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "google_gemini_notebook",
+      "name": "Google-GeminiNotebook",
+      "operator": "Google",
+      "kind": "user_triggered_agent",
+      "user_agent_tokens": ["Google-GeminiNotebook", "Google-NotebookLM"],
+      "signature_agents": [],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "high",
+      "notes": "Fetches URLs that Gemini Notebook users add as sources. Google-NotebookLM is the former token, supported until August 2026. Egress ranges are in Google's user-triggered-fetchers.json files; user-triggered fetchers generally ignore robots.txt.",
+      "sources": ["https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers"],
+      "aliases": ["NotebookLM"],
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "meta_externalfetcher",
@@ -234,12 +303,15 @@
       "user_agent_tokens": ["meta-externalfetcher"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Meta documents it as fetching individual links at a user's request, including agentic AI tasks; may bypass robots.txt.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "meta_crawlers",
@@ -247,14 +319,19 @@
       "operator": "Meta",
       "kind": "crawler",
       "user_agent_tokens": ["meta-externalagent", "FacebookBot"],
-      "signature_agents": [],
+      "signature_agents": ["https://www.meta.com"],
       "operator_asns": [],
       "status": "cdn_directory",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Meta documents meta-externalagent (training and indexing); FacebookBot appears only in CDN directories. Meta's crawlers, meta-webindexer included, sign requests with Web Bot Auth as https://www.meta.com (five Ed25519 keys on 2026-11-30), so a verified signature from that origin attributes here.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/",
+        "https://github.com/hyperwatch/hyperwatch/pull/745",
+        "https://www.meta.com/.well-known/http-message-signatures-directory"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "mistral_user",
@@ -264,12 +341,30 @@
       "user_agent_tokens": ["MistralAI-User"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Mistral documents it for user-asked fetches in Vibe; egress list https://mistral.ai/mistralai-user-ips.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://docs.mistral.ai/robots/"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "mistral_crawlers",
+      "name": "MistralAI-Index / MistralAI-Training",
+      "operator": "Mistral",
+      "kind": "crawler",
+      "user_agent_tokens": ["MistralAI-Index", "MistralAI-Training"],
+      "signature_agents": [],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "high",
+      "notes": "MistralAI-Index builds the index behind Mistral search (egress list https://mistral.ai/mistralai-index-ips.json); MistralAI-Training collects training data and publishes no address list.",
+      "sources": ["https://docs.mistral.ai/robots/"],
+      "aliases": [],
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "duckduckgo_duckassist",
@@ -279,12 +374,15 @@
       "user_agent_tokens": ["DuckAssistBot"],
       "signature_agents": [],
       "operator_asns": [],
-      "status": "cdn_directory",
+      "status": "operator_documented",
       "confidence": "high",
-      "notes": "",
-      "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
+      "notes": "Egress list https://duckduckgo.com/duckassistbot.json.",
+      "sources": [
+        "https://developers.cloudflare.com/ai-crawl-control/reference/bots",
+        "https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot/"
+      ],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "ai_training_crawlers",
@@ -299,7 +397,7 @@
       "notes": "",
       "sources": ["https://developers.cloudflare.com/ai-crawl-control/reference/bots"],
       "aliases": [],
-      "last_confirmed": ""
+      "last_confirmed": "2026-11-30"
     },
     {
       "id": "hark_agent",
@@ -315,6 +413,54 @@
       "sources": ["https://aicrawlercheck.com/blog/personal-ai-agents-website-guide-2026"],
       "aliases": [],
       "last_confirmed": ""
+    },
+    {
+      "id": "browserbase_cloud_browser",
+      "name": "Browserbase cloud browsers",
+      "operator": "Browserbase",
+      "kind": "cloud_browser_agent",
+      "user_agent_tokens": [],
+      "signature_agents": ["https://www.browserbase.com"],
+      "operator_asns": [],
+      "status": "cdn_directory",
+      "confidence": "high",
+      "notes": "Hosted browser infrastructure that many third-party agents drive. Browserbase signs sessions with Web Bot Auth and is in Cloudflare's signed agents cohort; a verified signature names the Browserbase fleet, not the customer's agent behind it. The directory held two Ed25519 keys on 2026-11-30.",
+      "sources": [
+        "https://www.browserbase.com/blog/what-is-web-bot-auth",
+        "https://www.browserbase.com/.well-known/http-message-signatures-directory"
+      ],
+      "aliases": ["Browserbase"],
+      "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "hyperbrowser_cloud_browser",
+      "name": "Hyperbrowser cloud browsers",
+      "operator": "Hyperbrowser",
+      "kind": "cloud_browser_agent",
+      "user_agent_tokens": [],
+      "signature_agents": ["https://hyperbrowser.ai", "https://www.hyperbrowser.ai"],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "medium",
+      "notes": "Hosted browser infrastructure for third-party agents. Both hostnames served a one-key Web Bot Auth directory on 2026-11-30; no operator page names the Signature-Agent value, so both origins are listed. A verified signature names the fleet, not the agent behind it.",
+      "sources": ["https://hyperbrowser.ai/.well-known/http-message-signatures-directory"],
+      "aliases": ["Hyperbrowser"],
+      "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "kernel_cloud_browser",
+      "name": "Kernel cloud browsers",
+      "operator": "Kernel",
+      "kind": "cloud_browser_agent",
+      "user_agent_tokens": [],
+      "signature_agents": ["https://kernel.sh", "https://www.kernel.sh"],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "medium",
+      "notes": "Hosted browser infrastructure for third-party agents. Both hostnames served a one-key Web Bot Auth directory on 2026-11-30; no operator page names the Signature-Agent value, so both origins are listed. A verified signature names the fleet, not the agent behind it.",
+      "sources": ["https://kernel.sh/.well-known/http-message-signatures-directory"],
+      "aliases": ["Kernel"],
+      "last_confirmed": "2026-11-30"
     }
   ],
   "automation_user_agent_tokens": [
@@ -354,7 +500,18 @@
     {"asn": 12876, "name": "Scaleway"},
     {"asn": 60781, "name": "Leaseweb"},
     {"asn": 9009, "name": "M247 (VPN and proxy hosting)"},
-    {"asn": 212238, "name": "Datacamp (VPN and proxy hosting)"}
+    {"asn": 212238, "name": "Datacamp (VPN and proxy hosting)"},
+    {"asn": 136907, "name": "Huawei Cloud"},
+    {"asn": 36351, "name": "IBM Cloud (SoftLayer)"},
+    {"asn": 40509, "name": "Fly.io"},
+    {"asn": 47583, "name": "Hostinger"},
+    {"asn": 8560, "name": "IONOS"},
+    {"asn": 197540, "name": "netcup"},
+    {"asn": 27357, "name": "Rackspace"},
+    {"asn": 396356, "name": "Latitude.sh"},
+    {"asn": 8987, "name": "Amazon (GovCloud)"},
+    {"asn": 62240, "name": "Clouvider"},
+    {"asn": 20454, "name": "Secured Servers (phoenixNAP)"}
   ],
   "cdn_egress_asns": [
     {"asn": 13335, "name": "Cloudflare"},

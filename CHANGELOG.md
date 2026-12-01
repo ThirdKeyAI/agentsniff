@@ -1,6 +1,33 @@
 # Changelog
 
-## Unreleased
+## 2.6.2
+
+### Detection
+
+- Agent catalog refresh (2026-11-30): new entries for Anthropic's `Claude-Agent`
+  hosted browser, OpenAI's `OAI-AdsBot`, Google's `Google-GeminiNotebook` (and
+  the former `Google-NotebookLM`), Mistral's `MistralAI-Index` and
+  `MistralAI-Training`, and the Web Bot Auth signers of the Browserbase,
+  Hyperbrowser, and Kernel cloud-browser fleets. Meta Muse now carries its
+  `https://muse.ai` signing origin and Meta's crawlers `https://www.meta.com`.
+  Entries their operators document moved from `cdn_directory` to
+  `operator_documented` with the operator page and address list recorded, and
+  every entry checked against its source today has `last_confirmed` set. The
+  Chrome baseline is 158 and eleven hosting networks join `hosting_asns`.
+- The MCP remote-domain overlay allows seventeen more first-party publishers
+  from the official registry (Supabase, Vercel, PostHog, DigitalOcean,
+  Airtable, Wix, Webflow, WorkOS, Amplitude, Resend, Make, Mintlify, Honeycomb,
+  New Relic, Lucid, Railway, Prisma), growing it from 29 to 47 hosts. Twelve
+  more vendor MCP endpoints verified live join `agent_infra_domains`, fifteen
+  inference API hosts join `llm_domains`, and twenty hostnames that no longer
+  resolve leave both lists.
+- ARTEX, the agentic penetration-testing framework seen against financial
+  targets in autumn 2026, and its AntiFox fork: a `frameworks.json` entry with
+  the named user agents, the `X-Artex-Auth` response header, the `artex` MCP
+  client name, and the console ingest route, plus console port 8787 and the
+  recording-proxy port 8788 in `ports.json`. Indicators come from first-hand
+  honeypot captures and the ThreatDefence agentic-attack-detections
+  repository.
 
 ### Gate
 
@@ -16,12 +43,15 @@
 
 ### Dependencies
 
-- `cargo audit` carries a documented, temporary exception for RUSTSEC-2026-0459
-  (SQLite bug in the C library bundled by libsqlite3-sys 0.37, reachable only
-  through an attacker-controlled database and WAL file; AgentSniff opens only
-  its operator-configured database). rusqlite 0.41 fixes it but cannot coexist
-  with sqlx 0.9.0 in one lockfile; the exception goes away with the next sqlx
-  release.
+- rusqlite 0.41 (libsqlite3-sys 0.39.1) now that sqlx 0.9.1 lifts its SQLite
+  cap, closing RUSTSEC-2026-0459 and retiring the temporary audit exception.
+  curve25519-dalek 5.1.0 (RUSTSEC-2026-0620), lettre 0.11.24 (RUSTSEC-2026-0560
+  through 0565), quinn-udp 0.5.16 (RUSTSEC-2026-0538), and url 2.5.9
+  (RUSTSEC-2026-0592).
+- http 1.5, tokio-util 0.7.20, redis 1.8, chrono 0.4.45, and sha2 0.11 (the
+  only API used, `Digest::digest`, is unchanged). `cargo audit` ignores
+  RUSTSEC-2026-0543, the informational notice that chrono is unmaintained,
+  until the migration to jiff or time; the reasoning is in `.cargo/audit.toml`.
 
 ## 2.6.1
 

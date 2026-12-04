@@ -3,890 +3,391 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
 <title>AgentSniff Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23163e35' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='%23163e35' stroke='none'/%3E%3Cpath d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6e7bc' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='%23d6e7bc' stroke='none'/%3E%3Cpath d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3'/%3E%3C/svg%3E" media="(prefers-color-scheme: dark)">
+<script>
+// The theme chooser. Runs before the stylesheet so the saved choice applies before first paint.
+// "system" (the default) follows the operating system.
+(function () {
+  const KEY = 'agentsniff.theme';
+  const read = () => { try { return localStorage.getItem(KEY) || 'system'; } catch { return 'system'; } };
+  const apply = v => { if (v === 'light' || v === 'dark') document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
+  apply(read());
+  document.addEventListener('DOMContentLoaded', () => {
+    const sel = document.getElementById('theme');
+    if (!sel) return;
+    sel.value = read();
+    sel.addEventListener('change', () => {
+      try { localStorage.setItem(KEY, sel.value); } catch { /* storage blocked: the choice lasts for this page */ }
+      apply(sel.value);
+    });
+  });
+})();
+</script>
 <style>
-  :root {
-    --bg: #0a0e14;
-    --surface: #111820;
-    --surface2: #1a2230;
-    --border: #243040;
-    --text: #c8d4e0;
-    --text-dim: #6a7a8a;
-    --accent: #00d4aa;
-    --accent-dim: #00a080;
-    --red: #f04060;
-    --yellow: #f0c040;
-    --blue: #40a0f0;
-    --purple: #a080f0;
-    --green: #40d080;
-    --radius: 8px;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', monospace;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-    min-height: 100vh;
-  }
-
-  .header {
-    padding: 20px 32px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--surface);
-  }
-
-  .header h1 {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--accent);
-    letter-spacing: 1px;
-  }
-
-  .header .subtitle {
-    font-size: 11px;
-    color: var(--text-dim);
-    margin-top: 2px;
-  }
-
-  .controls {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-  }
-
-  input[type="text"] {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 8px 14px;
-    border-radius: var(--radius);
-    font-family: inherit;
-    font-size: 13px;
-    width: 220px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-
-  input[type="text"]:focus { border-color: var(--accent); }
-
-  button {
-    background: var(--accent);
-    color: var(--bg);
-    border: none;
-    padding: 8px 20px;
-    border-radius: var(--radius);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 0.2s;
-  }
-
-  button:hover { opacity: 0.85; }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  button.secondary {
-    background: var(--surface2);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-
-  .export-dropdown { position: relative; }
-  .export-menu {
-    display: none;
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 4px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    min-width: 100px;
-    z-index: 100;
-    overflow: hidden;
-  }
-  .export-menu.open { display: block; }
-  .export-item {
-    padding: 8px 16px;
-    cursor: pointer;
-    font-size: 13px;
-    color: var(--text);
-    transition: background 0.15s;
-  }
-  .export-item:hover { background: var(--surface); }
-
-  .main { padding: 24px 32px; }
-
-  .stats-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-
-  .stat-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px 20px;
-  }
-
-  .stat-card .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
-  .stat-card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
-  .stat-card .value.green { color: var(--green); }
-  .stat-card .value.yellow { color: var(--yellow); }
-  .stat-card .value.blue { color: var(--blue); }
-  .stat-card .value.red { color: var(--red); }
-
-  .agents-table {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-
-  .agents-table table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .agents-table th {
-    text-align: left;
-    padding: 12px 16px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    background: var(--surface2);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .agents-table td {
-    padding: 12px 16px;
-    font-size: 13px;
-    border-bottom: 1px solid var(--border);
-    vertical-align: top;
-  }
-
-  .agents-table tr:last-child td { border-bottom: none; }
-  .agents-table tr:hover td { background: rgba(0, 212, 170, 0.03); }
-
-  .badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .badge.confirmed { background: rgba(64, 208, 128, 0.15); color: var(--green); }
-  .badge.high { background: rgba(240, 192, 64, 0.15); color: var(--yellow); }
-  .badge.medium { background: rgba(64, 160, 240, 0.15); color: var(--blue); }
-  .badge.low { background: rgba(106, 122, 138, 0.15); color: var(--text-dim); }
-
-  .badge.verified { background: rgba(64, 208, 128, 0.15); color: var(--green); }
-  .badge.detected { background: rgba(240, 192, 64, 0.15); color: var(--yellow); }
-  .badge.suspected { background: rgba(64, 160, 240, 0.15); color: var(--blue); }
-  .badge.trusted_verified, .badge.new { background: rgba(64, 208, 128, 0.15); color: var(--green); }
-  .badge.invalid, .badge.critical, .badge.high-risk { background: rgba(232, 80, 96, 0.15); color: var(--red); }
-  .badge.self_asserted, .badge.signed_untrusted, .badge.changed { background: rgba(240, 192, 64, 0.15); color: var(--yellow); }
-  .badge.unknown, .badge.unclassified, .badge.unchanged, .badge.informational { background: rgba(106, 122, 138, 0.15); color: var(--text-dim); }
-
-  .progress-bar {
-    width: 80px;
-    height: 6px;
-    background: var(--surface2);
-    border-radius: 3px;
-    overflow: hidden;
-    display: inline-block;
-    vertical-align: middle;
-    margin-right: 8px;
-  }
-
-  .progress-bar .fill {
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.3s;
-  }
-
-  .signal-list {
-    list-style: none;
-    margin-top: 8px;
-    font-size: 12px;
-  }
-
-  .signal-list li {
-    padding: 4px 0;
-    color: var(--text-dim);
-  }
-
-  .signal-list li::before {
-    content: "●";
-    margin-right: 6px;
-    color: var(--accent-dim);
-  }
-
-  .log-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    margin-top: 24px;
-    max-height: 200px;
-    overflow-y: auto;
-    padding: 12px 16px;
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-
-  .log-panel .log-entry { padding: 2px 0; }
-  .log-panel .log-entry .ts { color: var(--accent-dim); margin-right: 8px; }
-
-  .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--text-dim);
-  }
-
-  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
-  .empty-state h3 { color: var(--text); margin-bottom: 8px; }
-
-  .spinner {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    margin-right: 8px;
-    vertical-align: middle;
-  }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .expandable { cursor: pointer; }
-  .expandable:hover { color: var(--accent); }
-  .detail-row { display: none; }
-  .detail-row.open { display: table-row; }
-  .detail-content { padding: 16px; background: var(--surface2); }
-
-  /* Settings modal */
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.7);
-    z-index: 1000;
-    align-items: center;
-    justify-content: center;
-  }
-  .modal-overlay.open { display: flex; }
-
-  .modal {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    width: 560px;
-    max-height: 85vh;
-    overflow-y: auto;
-    padding: 0;
-  }
-
-  .modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .modal-header h2 { font-size: 16px; color: var(--accent); }
-  .modal-close {
-    background: none;
-    border: none;
-    color: var(--text-dim);
-    font-size: 20px;
-    cursor: pointer;
-    padding: 4px 8px;
-  }
-  .modal-close:hover { color: var(--text); }
-
-  .modal-body { padding: 20px 24px; }
-
-  .modal-section { margin-bottom: 20px; }
-  .modal-section h3 {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin-bottom: 12px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .field-row {
-    display: flex;
-    align-items: center;
-    margin-bottom: 10px;
-    gap: 12px;
-  }
-
-  .field-row .toggle-row {
-    flex: 0 0 auto;
-  }
-
-  .field-row label {
-    flex: 0 0 120px;
-    font-size: 12px;
-    color: var(--text-dim);
-    text-align: right;
-  }
-
-  .field-row input[type="text"],
-  .field-row input[type="password"],
-  .field-row input[type="number"],
-  .field-row select {
-    flex: 1;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 6px 10px;
-    border-radius: 6px;
-    font-family: inherit;
-    font-size: 12px;
-    outline: none;
-    width: auto;
-  }
-
-  .field-row input:focus,
-  .field-row select:focus { border-color: var(--accent); }
-
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: none;
-  }
-
-  .toggle {
-    position: relative;
-    display: inline-block;
-    width: 36px;
-    min-width: 36px;
-    max-width: 36px;
-    height: 20px;
-    cursor: pointer;
-    flex: 0 0 36px;
-  }
-
-  .toggle input { display: none; }
-  .toggle .slider {
-    position: absolute;
-    inset: 0;
-    background: var(--surface2);
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    transition: background 0.2s;
-  }
-  .toggle .slider::after {
-    content: "";
-    position: absolute;
-    top: 2px; left: 2px;
-    width: 14px; height: 14px;
-    background: var(--text-dim);
-    border-radius: 50%;
-    transition: transform 0.2s, background 0.2s;
-  }
-  .toggle input:checked + .slider { background: var(--accent-dim); border-color: var(--accent); }
-  .toggle input:checked + .slider::after { transform: translateX(16px); background: var(--accent); }
-
-  .modal-footer {
-    display: flex;
-    justify-content: space-between;
-    padding: 16px 24px;
-    border-top: 1px solid var(--border);
-  }
-
-  .modal-footer .left { display: flex; gap: 8px; }
-  .modal-footer .right { display: flex; gap: 8px; }
-
-  button.danger { background: var(--red); color: #fff; border: none; }
-
-  .settings-btn {
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    padding: 8px 12px;
-    border-radius: var(--radius);
-    font-family: inherit;
-    font-size: 14px;
-    cursor: pointer;
-    transition: color 0.2s, border-color 0.2s;
-  }
-  .settings-btn:hover { color: var(--accent); border-color: var(--accent); }
-
-  .toast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 12px 20px;
-    font-size: 12px;
-    z-index: 2000;
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.3s, transform 0.3s;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
-  .toast.success { border-color: var(--green); color: var(--green); }
-  .toast.error { border-color: var(--red); color: var(--red); }
-
-  .history-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    margin-top: 24px;
-    overflow: hidden;
-  }
-
-  .history-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    cursor: pointer;
-    user-select: none;
-    transition: background 0.15s;
-  }
-  .history-header:hover { background: var(--surface2); }
-
-  .history-header h3 {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-  }
-
-  .history-toggle {
-    font-size: 12px;
-    color: var(--text-dim);
-    transition: transform 0.2s;
-  }
-  .history-toggle.open { transform: rotate(180deg); }
-
-  .history-body { display: none; }
-  .history-body.open { display: block; }
-
-  .history-body table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .history-body th {
-    text-align: left;
-    padding: 8px 16px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    background: var(--surface2);
-    border-bottom: 1px solid var(--border);
-  }
-  .history-body td {
-    padding: 8px 16px;
-    font-size: 12px;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-  }
-  .history-body tr:last-child td { border-bottom: none; }
-  .history-body tr:hover td { background: rgba(0, 212, 170, 0.03); }
-
-  .history-empty {
-    padding: 20px 16px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-
-  .site-footer {
-    text-align: center;
-    padding: 16px 32px;
-    font-size: 11px;
-    color: var(--text-dim);
-    border-top: 1px solid var(--border);
-    margin-top: 24px;
-  }
-  .site-footer a { color: var(--accent-dim); text-decoration: none; }
-  .site-footer a:hover { color: var(--accent); text-decoration: underline; }
-
-  .agent-tooltip {
-    display: none;
-    position: fixed;
-    z-index: 500;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 10px 14px;
-    font-size: 12px;
-    color: var(--text);
-    max-width: 420px;
-    pointer-events: none;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-    line-height: 1.6;
-  }
-
-  .agent-tooltip .tip-host {
-    font-weight: 600;
-    color: var(--accent);
-    margin-bottom: 6px;
-    font-size: 13px;
-  }
-
-  .agent-tooltip .tip-signal {
-    color: var(--text-dim);
-    padding: 1px 0;
-  }
-
-  .agent-tooltip .tip-signal strong {
-    color: var(--accent-dim);
-    font-weight: 600;
-  }
-
-  .det-info {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    line-height: 14px;
-    text-align: center;
-    font-size: 10px;
-    font-weight: 700;
-    font-style: normal;
-    color: var(--text-dim);
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    cursor: help;
-    position: relative;
-    vertical-align: middle;
-    margin-left: 4px;
-    flex-shrink: 0;
-  }
-
-  .det-info:hover { color: var(--accent); border-color: var(--accent); }
-
-  .det-info .det-desc {
-    display: none;
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 12px;
-    font-size: 11px;
-    font-weight: 400;
-    color: var(--text);
-    white-space: normal;
-    width: 260px;
-    text-align: left;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-    z-index: 600;
-    pointer-events: none;
-    line-height: 1.5;
-  }
-
-  .det-info .det-desc::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-top-color: var(--border);
-  }
-
-  .det-info:hover .det-desc { display: block; }
-
-  .detector-bar {
-    padding: 8px 32px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .detector-bar .label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin-right: 4px;
-    flex-shrink: 0;
-  }
-
-  .detector-toggle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .detector-toggle input[type="checkbox"] {
-    appearance: none;
-    width: 14px;
-    height: 14px;
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    background: var(--surface2);
-    cursor: pointer;
-    position: relative;
-    flex-shrink: 0;
-  }
-
-  .detector-toggle input[type="checkbox"]:checked {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-  }
-
-  .detector-toggle input[type="checkbox"]:checked::after {
-    content: "✓";
-    position: absolute;
-    top: -1px;
-    left: 2px;
-    font-size: 11px;
-    color: var(--bg);
-    font-weight: 700;
-  }
-
-  .detector-toggle span {
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-
-  .detector-toggle:hover span { color: var(--text); }
-  .detector-toggle input[type="checkbox"]:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  .detector-toggle:has(input:disabled) span {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+/* AgentSniff dashboard, in Flawharbor's visual language. The light theme takes the paper and
+   cream grounds, forest ink and actions, and the orange accent; the dark theme is the chart-paper
+   night palette. Severity colors are the same in both. The chooser in the top bar sets data-theme
+   on <html>; without it, the OS decides. */
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/fonts/dm-sans-400-700.woff2) format("woff2"); }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/manrope-400-800.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/ibm-plex-mono-400.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/ibm-plex-mono-500.woff2) format("woff2"); }
+:root {
+  --paper: #f7f8f2; --surface: #fff; --ink: #183d34; --muted: #68736b; --line: #dce2d6; --tide: #f0f2e9;
+  --harbor: #163e35; --harbor-ink: #fff; --bad: #b42318; --bad-tint: #fdecea; --good: #294a35; --good-tint: #e6f0d4;
+  --focus: #b6754d; --accent: #b6754d;
+  --sev-critical: #b42318; --sev-high: #b04c0c; --sev-medium: #876000; --sev-low: #2c64a6; --sev-info: #5f6d77;
+  --r-control: 6px; --r-panel: 10px;
+  --display: "Manrope", "DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  color-scheme: light;
+  font: 15px/1.5 "DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1820; --surface: #15232d; --ink: #e4ecf0; --muted: #93a5b0; --line: #2b3d49; --tide: #1b2f3b;
+    --harbor: #7db8d6; --harbor-ink: #0e1820; --bad: #f2877c; --bad-tint: #3a1e1c; --good: #7cc4a0; --good-tint: #17302a;
+    --focus: #e09f1f; --accent: #e8a276;
+    --sev-critical: #f2877c; --sev-high: #f0a35e; --sev-medium: #d9b45a; --sev-low: #82b0e3; --sev-info: #93a5b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1820; --surface: #15232d; --ink: #e4ecf0; --muted: #93a5b0; --line: #2b3d49; --tide: #1b2f3b;
+  --harbor: #7db8d6; --harbor-ink: #0e1820; --bad: #f2877c; --bad-tint: #3a1e1c; --good: #7cc4a0; --good-tint: #17302a;
+  --focus: #e09f1f; --accent: #e8a276;
+  --sev-critical: #f2877c; --sev-high: #f0a35e; --sev-medium: #d9b45a; --sev-low: #82b0e3; --sev-info: #93a5b0;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+a { color: var(--harbor); text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.num, time { font-variant-numeric: tabular-nums; }
+.code { font-family: var(--mono); font-size: .86rem; }
+h1, h2, h3 { font-family: var(--display); }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.good { color: var(--good); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: var(--surface); padding: 6px 10px; z-index: 3; }
+
+/* ---------- top bar ---------- */
+.top { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; gap: 8px; align-items: center; font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: var(--ink); text-decoration: none; letter-spacing: -.04em; line-height: 1; }
+.brand-mark { width: 26px; height: 26px; color: var(--ink); }
+.brand-period { color: var(--accent); }
+.controls { display: flex; flex: 1; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.top .controls input[type=text] { width: 14rem; font-family: var(--mono); font-size: .9rem; }
+.me { margin-left: auto; display: flex; gap: 14px; align-items: center; color: var(--muted); font-size: .9rem; }
+.me select { padding: 3px 6px; font-size: .85rem; width: auto; }
+.menu { position: relative; }
+.menu-list { display: none; position: absolute; top: calc(100% + 4px); right: 0; min-width: 8rem; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); z-index: 5; }
+.menu-list.open { display: block; }
+.menu-list button { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; border-radius: 4px; background: none; color: var(--ink); font-weight: 500; }
+.menu-list button:hover { background: var(--tide); filter: none; }
+
+/* ---------- status line ---------- */
+#status { margin: 0; }
+#status:not(:empty) { padding: 8px 24px; background: var(--good-tint); color: var(--good); border-bottom: 1px solid var(--line); }
+#status.error:not(:empty) { background: var(--bad-tint); color: var(--bad); }
+
+/* ---------- detector toggles ---------- */
+.tools { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px 24px; border-bottom: 1px solid var(--line); font-size: .88rem; color: var(--muted); }
+.tools .label { font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; }
+label.inline { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+label.inline:has(input:disabled) { opacity: .55; cursor: default; }
+input[type=checkbox] { accent-color: var(--harbor); margin: 0; }
+
+/* ---------- page ---------- */
+main { padding: 20px 24px 24px; }
+main:focus { outline: none; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 18px; }
+.fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 14px 24px; margin: 0 0 20px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); }
+.fact-grid dt { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 3px; }
+.fact-grid dd { margin: 0; }
+.fact-grid .num { font-family: var(--display); font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+.progress { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; font-size: .92rem; }
+.progress .elapsed { margin-left: auto; font-family: var(--mono); font-weight: 500; }
+.empty { padding: 28px; text-align: center; border: 1px dashed var(--line); border-radius: var(--r-panel); color: var(--muted); }
+.empty h3 { margin: 0 0 4px; color: var(--ink); }
+.empty p { margin: 4px 0; }
+.list .empty { border: 0; border-radius: 0; }
+.empty .spinner { width: 28px; height: 28px; border-width: 3px; margin: 0 0 12px; }
+
+/* ---------- forms and buttons ---------- */
+input, select, textarea, button { font: inherit; color: inherit; }
+input:not([type=checkbox]):not([type=radio]), select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface);
+}
+input:not([type=checkbox]):not([type=radio]):hover, select:hover, textarea:hover { border-color: var(--muted); }
+button { padding: 8px 14px; border: 1px solid var(--harbor); border-radius: var(--r-control); background: var(--harbor); color: var(--harbor-ink); cursor: pointer; font-weight: 600; }
+button:hover { filter: brightness(1.08); }
+button.secondary { background: transparent; color: var(--harbor); }
+button.quiet { background: transparent; border-color: var(--line); color: var(--ink); font-weight: 500; }
+button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+button:disabled { opacity: .55; cursor: default; filter: none; }
+button.icon { display: inline-flex; align-items: center; justify-content: center; padding: 4px; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--muted); cursor: pointer; }
+button.icon:hover, button.icon:focus-visible { color: var(--ink); border-color: var(--line); }
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--harbor); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+button .spinner { border-color: rgba(255, 255, 255, .4); border-top-color: currentColor; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- lists ---------- */
+table { border-collapse: collapse; width: 100%; font-size: .93rem; background: var(--surface); }
+.list { border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; background: var(--surface); }
+.list.scroll { overflow-x: auto; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: .82rem; color: var(--muted); white-space: nowrap; background: var(--surface); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--tide); }
+td.host { font-family: var(--mono); font-size: .88rem; font-weight: 500; white-space: nowrap; }
+td.num { font-family: var(--mono); font-size: .88rem; }
+tr.expandable { cursor: pointer; }
+tr.detail-row { display: none; }
+tr.detail-row.open { display: table-row; }
+tr.detail-row:hover { background: transparent; }
+tr.detail-row td { padding: 0; }
+.detail-content { padding: 12px 16px 14px 28px; background: var(--paper); font-size: .9rem; border-bottom: 1px solid var(--line); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.bar button { padding: 4px 10px; font-size: .85rem; margin-left: auto; }
+
+/* severity flag, state chips, confidence pips */
+.sev { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.sev::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.sev-critical { color: var(--sev-critical); } .sev-high { color: var(--sev-high); } .sev-medium { color: var(--sev-medium); }
+.sev-low { color: var(--sev-low); } .sev-info { color: var(--sev-info); } .sev-unknown { color: var(--muted); }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--tide); font-size: .82rem; white-space: nowrap; }
+.chip.good { background: var(--good-tint); color: var(--good); }
+.chip.bad { background: var(--bad-tint); color: var(--bad); }
+.chip.warn { color: var(--sev-high); }
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 8px; }
+.pips i { width: 12px; height: 4px; border-radius: 2px; background: var(--line); }
+.pips i.on { background: var(--harbor); }
+.signal-list { list-style: none; margin: 6px 0 0; padding: 0; font-size: .88rem; }
+.signal-list li { padding: 3px 0; color: var(--muted); }
+.signal-list li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--harbor); margin-right: 8px; vertical-align: middle; }
+.signal-list strong { color: var(--ink); font-family: var(--mono); font-size: .82rem; font-weight: 500; }
+
+/* ---------- history ---------- */
+.history { margin-top: 20px; }
+.history > summary { cursor: pointer; padding: 10px 14px; font-family: var(--display); font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.history > summary::-webkit-details-marker { display: none; }
+.history > summary::after { content: "▾"; color: var(--muted); font-size: .9rem; transition: transform .2s; }
+.history[open] > summary::after { transform: rotate(180deg); }
+.history > summary:hover { background: var(--tide); }
+.history[open] > summary { border-bottom: 1px solid var(--line); }
+.history tbody tr { cursor: pointer; }
+.empty-note { padding: 16px; text-align: center; color: var(--muted); font-size: .9rem; }
+
+/* ---------- log ---------- */
+.log { margin-top: 20px; max-height: 12em; overflow-y: auto; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); font-family: var(--mono); font-size: .82rem; color: var(--muted); }
+.log .ts { color: var(--harbor); margin-right: 8px; }
+
+/* ---------- tooltips ---------- */
+.agent-tooltip { display: none; position: fixed; z-index: 500; max-width: 420px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: 0 6px 20px rgba(0, 0, 0, .14); font-size: .85rem; line-height: 1.5; pointer-events: none; }
+.agent-tooltip .tip-host { font-family: var(--mono); font-weight: 500; margin-bottom: 4px; }
+.agent-tooltip .tip-signal { color: var(--muted); }
+.agent-tooltip .tip-signal strong { color: var(--harbor); font-weight: 600; }
+.det-info { display: inline-block; width: 14px; height: 14px; margin-left: 4px; line-height: 12px; text-align: center; font-family: var(--display); font-size: 10px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 50%; cursor: help; position: relative; vertical-align: middle; }
+.det-info:hover { color: var(--harbor); border-color: var(--harbor); }
+.det-info .det-desc { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 260px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: 0 6px 20px rgba(0, 0, 0, .14); font-family: inherit; font-size: .8rem; font-weight: 400; color: var(--ink); text-align: left; white-space: normal; line-height: 1.5; z-index: 600; pointer-events: none; }
+.det-info:hover .det-desc { display: block; }
+
+/* ---------- settings dialog ---------- */
+dialog.settings { width: min(92vw, 560px); max-height: 88vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); color: var(--ink); }
+dialog.settings[open] { display: flex; flex-direction: column; }
+dialog.settings::backdrop { background: rgba(0, 0, 0, .45); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+.modal-header h2 { margin: 0; font-size: 1.1rem; }
+.modal-body { padding: 16px 22px; overflow-y: auto; }
+.modal-section + .modal-section { margin-top: 18px; }
+.modal-section h3 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.field-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.field-row > label:not(.inline) { flex: 0 0 120px; font-weight: 600; font-size: .9rem; text-align: right; }
+.field-row input[type=number] { width: 6rem; }
+.field-row .inline { flex: 1; font-size: .9rem; color: var(--muted); }
+.modal-footer { display: flex; justify-content: space-between; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--line); }
+.modal-footer div { display: flex; gap: 8px; }
+@media (max-width: 600px) {
+  .field-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .field-row > label:not(.inline) { flex: none; text-align: left; }
+}
+
+/* ---------- footer ---------- */
+.site-footer { margin-top: 24px; padding: 16px 0 0; border-top: 1px solid var(--line); text-align: center; font-size: .82rem; color: var(--muted); }
 </style>
 </head>
 <body>
-
-<div class="header">
-  <div>
-    <h1>⊘ AGENTSNIFF</h1>
-    <div class="subtitle">AI Agent Network Scanner</div>
-  </div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="AgentSniff home"><svg class="brand-mark" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>agentsniff<span class="brand-period">.</span></span></a>
   <div class="controls">
-    <input type="text" id="networkInput" placeholder="192.168.1.0/24" value="192.168.1.0/24">
-    <button id="scanBtn" onclick="toggleScan()" aria-pressed="false">⟐ Scan Network</button>
-    <div class="export-dropdown">
-      <button class="secondary" onclick="toggleExportMenu()">↓ Export</button>
-      <div class="export-menu" id="exportMenu">
-        <div class="export-item" onclick="exportJSON()">JSON</div>
-        <div class="export-item" onclick="exportCSV()">CSV</div>
-        <div class="export-item" onclick="exportSARIF()">SARIF</div>
+    <input type="text" id="networkInput" placeholder="192.168.1.0/24" value="192.168.1.0/24" aria-label="Network to scan">
+    <button id="scanBtn" onclick="toggleScan()" aria-pressed="false">Scan network</button>
+    <div class="menu">
+      <button type="button" class="quiet" onclick="toggleExportMenu()" aria-haspopup="menu" aria-expanded="false" id="exportBtn">Export</button>
+      <div class="menu-list" id="exportMenu" role="menu">
+        <button type="button" role="menuitem" onclick="exportJSON()">JSON</button>
+        <button type="button" role="menuitem" onclick="exportCSV()">CSV</button>
+        <button type="button" role="menuitem" onclick="exportSARIF()">SARIF</button>
       </div>
     </div>
-    <button class="settings-btn" onclick="openSettings()" title="Settings">⚙</button>
-    <span id="sigBadge" style="display:none;font-size:0.7rem;padding:2px 8px;border-radius:4px;margin-left:4px;cursor:help" title=""></span>
   </div>
-</div>
+  <span class="me">
+    <span id="sigBadge" class="chip" hidden title=""></span>
+    <select id="theme" aria-label="Theme"><option value="system">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    <button type="button" class="icon" onclick="openSettings()" aria-label="Alert settings" title="Alert settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+  </span>
+</header>
+<p id="status" role="status" aria-live="polite"></p>
 
-<div class="detector-bar">
+<div class="tools" role="group" aria-label="Detectors">
   <span class="label">Detectors</span>
-  <label class="detector-toggle"><input type="checkbox" id="det_dns_monitor" checked><span>DNS</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_port_scanner" checked><span>Ports</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_agentpin_prober" checked><span>AgentPin</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_a2a_detector" checked><span>A2A</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_mcp_detector" checked><span>MCP</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_endpoint_prober" checked><span>Endpoints</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_tls_fingerprint" checked><span>TLS</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_traffic_analyzer" checked><span>Traffic</span></label>
-  <label class="detector-toggle"><input type="checkbox" id="det_sse_detector" checked><span>SSE</span></label>
+  <label class="inline"><input type="checkbox" id="det_dns_monitor" checked><span>DNS</span></label>
+  <label class="inline"><input type="checkbox" id="det_port_scanner" checked><span>Ports</span></label>
+  <label class="inline"><input type="checkbox" id="det_agentpin_prober" checked><span>AgentPin</span></label>
+  <label class="inline"><input type="checkbox" id="det_a2a_detector" checked><span>A2A</span></label>
+  <label class="inline"><input type="checkbox" id="det_mcp_detector" checked><span>MCP</span></label>
+  <label class="inline"><input type="checkbox" id="det_endpoint_prober" checked><span>Endpoints</span></label>
+  <label class="inline"><input type="checkbox" id="det_tls_fingerprint" checked><span>TLS</span></label>
+  <label class="inline"><input type="checkbox" id="det_traffic_analyzer" checked><span>Traffic</span></label>
+  <label class="inline"><input type="checkbox" id="det_sse_detector" checked><span>SSE</span></label>
 </div>
 
-<div class="main">
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="label">Assets Found</div>
-      <div class="value green" id="statTotal">—</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Presence Confirmed</div>
-      <div class="value green" id="statConfirmed">—</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Trusted Identities</div>
-      <div class="value yellow" id="statHigh">—</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Changes</div>
-      <div class="value blue" id="statSuspected">—</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Scan Duration</div>
-      <div class="value" id="statDuration">—</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">Detectors</div>
-      <div class="value" id="statDetectors">—</div>
+<main id="main" tabindex="-1">
+  <dl class="fact-grid">
+    <div><dt>Assets found</dt><dd class="num" id="statTotal">—</dd></div>
+    <div><dt>Presence confirmed</dt><dd class="num" id="statConfirmed">—</dd></div>
+    <div><dt>Trusted identities</dt><dd class="num" id="statHigh">—</dd></div>
+    <div><dt>Changes</dt><dd class="num" id="statSuspected">—</dd></div>
+    <div><dt>Scan duration</dt><dd class="num" id="statDuration">—</dd></div>
+    <div><dt>Detectors</dt><dd class="num" id="statDetectors">—</dd></div>
+  </dl>
+
+  <div id="scanProgressBar" hidden></div>
+
+  <div id="agentsTable">
+    <div class="empty" id="emptyState">
+      <h3>Ready to scan</h3>
+      <p>Enter a network range and choose Scan network to detect AI agents</p>
     </div>
   </div>
 
-  <div id="scanProgressBar" style="display:none"></div>
-
-  <div class="agents-table" id="agentsTable">
-    <div class="empty-state" id="emptyState">
-      <div class="icon">⊘</div>
-      <h3>Ready to Scan</h3>
-      <p>Enter a network range and click Scan to detect AI agents</p>
+  <details class="list history" id="historyPanel" ontoggle="if (this.open) loadHistory()">
+    <summary>Scan history</summary>
+    <div id="historyBody">
+      <div class="empty-note" id="historyEmpty">No scan history yet</div>
     </div>
+  </details>
+
+  <div class="log" id="logPanel">
+    <div class="log-entry"><span class="ts">—</span>AgentSniff ready</div>
   </div>
 
-  <div class="history-panel" id="historyPanel">
-    <div class="history-header" onclick="toggleHistory()">
-      <h3>Scan History</h3>
-      <span class="history-toggle" id="historyToggle">▼</span>
-    </div>
-    <div class="history-body" id="historyBody">
-      <div class="history-empty" id="historyEmpty">No scan history yet</div>
-    </div>
-  </div>
-
-  <div class="log-panel" id="logPanel">
-    <div class="log-entry"><span class="ts">—</span> AgentSniff ready</div>
-  </div>
-
-  <div class="site-footer">
+  <footer class="site-footer">
     <a href="https://agentsniff.org" target="_blank">AgentSniff</a> &copy; 2026 <a href="https://thirdkey.ai" target="_blank">ThirdKey.AI</a>
+  </footer>
+</main>
+
+<dialog class="settings" id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="modal-header">
+    <h2 id="settingsTitle">Alert settings</h2>
+    <button type="button" class="icon" onclick="closeSettings()" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
-</div>
-
-<!-- Settings Modal -->
-<div class="modal-overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
-  <div class="modal">
-    <div class="modal-header">
-      <h2>⚙ Alert Settings</h2>
-      <button class="modal-close" onclick="closeSettings()">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="modal-section">
-        <h3>General</h3>
-        <div class="field-row">
-          <label>Alerts</label>
-          <div class="toggle-row">
-            <label class="toggle"><input type="checkbox" id="setAlertEnabled"><span class="slider"></span></label>
-            <span style="font-size:12px;color:var(--text-dim)">Enable alert notifications</span>
-          </div>
-        </div>
-        <div class="field-row">
-          <label>Changes Only</label>
-          <div class="toggle-row">
-            <label class="toggle"><input type="checkbox" id="setChangesOnly" checked><span class="slider"></span></label>
-            <span style="font-size:12px;color:var(--text-dim)">Notify only for new, changed, or removed assets</span>
-          </div>
-        </div>
-        <div class="field-row">
-          <label>Min Agents</label>
-          <input type="number" id="setMinAgents" min="1" value="1" style="width:80px;flex:none">
-        </div>
-        <div class="field-row">
-          <label>Min Confidence</label>
-          <select id="setMinConfidence">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="confirmed">Confirmed</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label>Cooldown (s)</label>
-          <input type="number" id="setCooldown" min="0" value="0" style="width:80px;flex:none">
-        </div>
+  <div class="modal-body">
+    <div class="modal-section">
+      <h3>General</h3>
+      <div class="field-row">
+        <label for="setAlertEnabled">Alerts</label>
+        <label class="inline"><input type="checkbox" id="setAlertEnabled"><span>Enable alert notifications</span></label>
       </div>
-
-      <div class="modal-section">
-        <h3>Webhook</h3>
-        <div class="field-row">
-          <label>URL</label>
-          <input type="text" id="setWebhookUrl" placeholder="https://hooks.example.com/agentsniff" style="width:auto;flex:1">
-        </div>
+      <div class="field-row">
+        <label for="setChangesOnly">Changes only</label>
+        <label class="inline"><input type="checkbox" id="setChangesOnly" checked><span>Notify only for new, changed, or removed assets</span></label>
       </div>
-
-      <div class="modal-section">
-        <h3>Email (SMTP)</h3>
-        <div class="field-row">
-          <label>SMTP Host</label>
-          <input type="text" id="setSmtpHost" placeholder="smtp.example.com">
-        </div>
-        <div class="field-row">
-          <label>SMTP Port</label>
-          <input type="number" id="setSmtpPort" value="587" style="width:80px;flex:none">
-        </div>
-        <div class="field-row">
-          <label>Username</label>
-          <input type="text" id="setSmtpUser" placeholder="user@example.com">
-        </div>
-        <div class="field-row">
-          <label>Password</label>
-          <input type="password" id="setSmtpPassword" placeholder="••••••••">
-        </div>
-        <div class="field-row">
-          <label>TLS</label>
-          <div class="toggle-row">
-            <label class="toggle"><input type="checkbox" id="setSmtpTls" checked><span class="slider"></span></label>
-            <span style="font-size:12px;color:var(--text-dim)">Use STARTTLS</span>
-          </div>
-        </div>
-        <div class="field-row">
-          <label>From</label>
-          <input type="text" id="setSmtpFrom" placeholder="agentsniff@example.com">
-        </div>
-        <div class="field-row">
-          <label>To</label>
-          <input type="text" id="setSmtpTo" placeholder="admin@example.com, security@example.com">
-        </div>
+      <div class="field-row">
+        <label for="setMinAgents">Min agents</label>
+        <input type="number" id="setMinAgents" min="1" value="1">
       </div>
-      <div class="modal-section">
-        <h3>Database</h3>
-        <div class="field-row" style="justify-content:flex-start;gap:12px">
-          <label style="flex:0 0 120px">Scan History</label>
-          <button class="secondary" onclick="backupDB()" style="font-size:12px;padding:6px 14px">↓ Download Backup</button>
-          <button class="danger" onclick="confirmResetDB()" style="font-size:12px;padding:6px 14px">Reset Database</button>
-        </div>
+      <div class="field-row">
+        <label for="setMinConfidence">Min confidence</label>
+        <select id="setMinConfidence">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="confirmed">Confirmed</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label for="setCooldown">Cooldown (s)</label>
+        <input type="number" id="setCooldown" min="0" value="0">
       </div>
     </div>
-    <div class="modal-footer">
-      <div class="left">
-        <button class="secondary" onclick="testAlert()">▶ Test Alert</button>
+
+    <div class="modal-section">
+      <h3>Webhook</h3>
+      <div class="field-row">
+        <label for="setWebhookUrl">URL</label>
+        <input type="text" id="setWebhookUrl" placeholder="https://hooks.example.com/agentsniff">
       </div>
-      <div class="right">
-        <button class="secondary" onclick="closeSettings()">Cancel</button>
-        <button onclick="saveSettings()">Save</button>
+    </div>
+
+    <div class="modal-section">
+      <h3>Email (SMTP)</h3>
+      <div class="field-row">
+        <label for="setSmtpHost">SMTP host</label>
+        <input type="text" id="setSmtpHost" placeholder="smtp.example.com">
+      </div>
+      <div class="field-row">
+        <label for="setSmtpPort">SMTP port</label>
+        <input type="number" id="setSmtpPort" value="587">
+      </div>
+      <div class="field-row">
+        <label for="setSmtpUser">Username</label>
+        <input type="text" id="setSmtpUser" placeholder="user@example.com">
+      </div>
+      <div class="field-row">
+        <label for="setSmtpPassword">Password</label>
+        <input type="password" id="setSmtpPassword" placeholder="••••••••">
+      </div>
+      <div class="field-row">
+        <label for="setSmtpTls">TLS</label>
+        <label class="inline"><input type="checkbox" id="setSmtpTls" checked><span>Use STARTTLS</span></label>
+      </div>
+      <div class="field-row">
+        <label for="setSmtpFrom">From</label>
+        <input type="text" id="setSmtpFrom" placeholder="agentsniff@example.com">
+      </div>
+      <div class="field-row">
+        <label for="setSmtpTo">To</label>
+        <input type="text" id="setSmtpTo" placeholder="admin@example.com, security@example.com">
+      </div>
+    </div>
+    <div class="modal-section">
+      <h3>Database</h3>
+      <div class="field-row">
+        <label>Scan history</label>
+        <button type="button" class="secondary" onclick="backupDB()">Download backup</button>
+        <button type="button" class="danger" onclick="confirmResetDB()">Reset database</button>
       </div>
     </div>
   </div>
-</div>
+  <div class="modal-footer">
+    <div><button type="button" class="secondary" onclick="testAlert()">Test alert</button></div>
+    <div>
+      <button type="button" class="quiet" onclick="closeSettings()">Cancel</button>
+      <button type="button" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</dialog>
 
-<div class="toast" id="toast"></div>
 <div class="agent-tooltip" id="agentTooltip"></div>
+<noscript><p class="empty-note">The AgentSniff dashboard needs JavaScript. The REST API documented at docs.agentsniff.org works without it.</p></noscript>
 
 <script>
 let lastResult = null;
@@ -895,6 +396,7 @@ let activeEventSource = null;
 let scanTimer = null;
 let scanStartTime = null;
 let liveScanState = null; // {network, hostCount, detectors, agents} when viewing history during a scan
+let startRequest = null; // the in-flight POST /api/scan; a stop waits for it so it cannot overtake the start
 
 // Check for in-progress or completed scan on page load
 async function checkSignatures() {
@@ -904,17 +406,15 @@ async function checkSignatures() {
     const badge = document.getElementById('sigBadge');
     if (data.signatures) {
       if (data.signatures.has_invalid) {
-        badge.textContent = '⚠ SIGS INVALID';
-        badge.style.background = '#e74c3c';
-        badge.style.color = '#fff';
+        badge.textContent = 'Signatures invalid';
+        badge.className = 'chip bad';
         badge.title = 'Detection signatures may have been tampered with! Run: agentsniff update-signatures';
-        badge.style.display = '';
+        badge.hidden = false;
       } else if (data.signatures.all_verified) {
-        badge.textContent = '✓ Sigs verified';
-        badge.style.background = '#27ae60';
-        badge.style.color = '#fff';
+        badge.textContent = 'Signatures verified';
+        badge.className = 'chip good';
         badge.title = 'All detection signatures verified with SchemaPin';
-        badge.style.display = '';
+        badge.hidden = false;
       }
     }
   } catch (e) { /* ignore */ }
@@ -1010,11 +510,17 @@ function log(msg) {
   panel.scrollTop = panel.scrollHeight;
 }
 
-function confColor(score) {
-  if (score >= 0.9) return '#40d080';
-  if (score >= 0.6) return '#f0c040';
-  if (score >= 0.3) return '#40a0f0';
-  return '#6a7a8a';
+// Confidence as five pips, the compact form Flawharbor uses in tables.
+function pips(score) {
+  const on = Math.round(score * 5);
+  return '<span class="pips" aria-hidden="true">' + Array.from({ length: 5 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('') + '</span>';
+}
+
+// A state chip: good, warn, bad, or plain.
+const TONE = { confirmed: 'good', trusted_verified: 'good', new: 'good', invalid: 'bad', removed: 'bad',
+  detected: 'warn', self_asserted: 'warn', signed_untrusted: 'warn', changed: 'warn' };
+function chip(state) {
+  return `<span class="chip ${TONE[state] || ''}">${escHtml(String(state).replaceAll('_', ' '))}</span>`;
 }
 
 function updateLiveStats(agents) {
@@ -1063,20 +569,20 @@ function updateResultStats(result) {
 function renderAgents(agents, diff = null) {
   const container = document.getElementById('agentsTable');
   const removed = (diff && Array.isArray(diff.removed_assets)) ? diff.removed_assets : [];
-  const changeSummary = diff ? `<div style="padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:12px">
-    <span class="badge new">${(diff.new_assets || []).length} new</span>
-    <span class="badge changed">${(diff.changed_assets || []).length} changed</span>
-    <span class="badge unchanged">${(diff.unchanged_assets || []).length} unchanged</span>
-    <span class="badge invalid">${removed.length} removed</span>
+  const changeSummary = diff ? `<div class="bar">
+    <span class="chip good">${(diff.new_assets || []).length} new</span>
+    <span class="chip warn">${(diff.changed_assets || []).length} changed</span>
+    <span class="chip">${(diff.unchanged_assets || []).length} unchanged</span>
+    <span class="chip bad">${removed.length} removed</span>
   </div>` : '';
 
   if (!agents || agents.length === 0) {
-    const removedDetails = removed.length ? `<div style="margin-top:12px;color:var(--text-dim)">${removed.slice(0, 8).map(asset =>
+    const removedDetails = removed.length ? `<div class="code" style="margin-top:12px">${removed.slice(0, 8).map(asset =>
       `Removed: ${escHtml(asset.ip_address || asset.host || '')}${asset.port ? ':' + escHtml(String(asset.port)) : ''}`
     ).join('<br>')}</div>` : '';
-    container.innerHTML = changeSummary + `<div class="empty-state">
-      <div class="icon">✓</div>
-      <h3>Scan Complete</h3>
+    container.className = diff ? 'list' : '';
+    container.innerHTML = changeSummary + `<div class="empty">
+      <h3>${lastResult && lastResult.cancelled ? 'Scan stopped' : 'Scan complete'}</h3>
       <p>No current AI-agent assets detected on this network</p>
       ${removedDetails}
     </div>`;
@@ -1100,40 +606,38 @@ function renderAgents(agents, diff = null) {
     const risk = ['critical','high','medium','low','informational','unknown'].includes(rawRisk) ? rawRisk : 'unknown';
     const rawChange = String(agent.change_status || 'unclassified').toLowerCase();
     const change = ['new','changed','unchanged','unclassified'].includes(rawChange) ? rawChange : 'unclassified';
-    const color = confColor(score);
     const pct = Math.round(score * 100);
+    const sev = risk === 'informational' ? 'info' : risk;
 
     html += `<tr class="expandable" onclick="toggleDetail(${idx})" data-agent-idx="${idx}">
-      <td><strong>${escHtml(agent.ip_address || agent.host || '')}</strong></td>
-      <td>${escHtml(String(agent.port || '—'))}</td>
+      <td class="host">${escHtml(agent.ip_address || agent.host || '')}</td>
+      <td class="num">${escHtml(String(agent.port || '—'))}</td>
       <td>${escHtml(agent.agent_type || 'unknown')}</td>
       <td>${escHtml(agent.framework || 'unknown')}</td>
-      <td>
-        <div class="progress-bar"><div class="fill" style="width:${pct}%;background:${color}"></div></div>
-        ${pct}% <span class="badge ${presence}">${presence}</span>
-      </td>
-      <td><span class="badge ${identity}">${escHtml(identity.replaceAll('_', ' '))}</span></td>
-      <td><span class="badge ${risk === 'high' ? 'high-risk' : risk}">${escHtml(risk)}</span></td>
-      <td><span class="badge ${change}">${escHtml(change)}</span></td>
+      <td><span class="num">${pips(score)}${pct}%</span> ${chip(presence)}</td>
+      <td>${chip(identity)}</td>
+      <td><span class="sev sev-${sev}">${escHtml(risk)}</span></td>
+      <td>${chip(change)}</td>
     </tr>
     <tr class="detail-row" id="detail-${idx}">
       <td colspan="8"><div class="detail-content">
-        <div style="color:var(--text-dim);margin-bottom:6px">Asset ${escHtml(agent.id || '')} · ${Number.isFinite(Number(agent.signal_count)) ? Number(agent.signal_count) : 0} signal(s)</div>
+        <div class="muted small">Asset <span class="code">${escHtml(agent.id || '')}</span> · ${Number.isFinite(Number(agent.signal_count)) ? Number(agent.signal_count) : 0} signal(s)</div>
         <ul class="signal-list">
           ${(agent.signals || []).slice(0, 8).map(s =>
             `<li><strong>[${escHtml(s.detector || '')}]</strong>${detInfoIcon(s.detector)} ${escHtml(s.description || '')}</li>`
           ).join('')}
           ${(agent.signals || []).length > 8 ? `<li>... and ${agent.signals.length - 8} more</li>` : ''}
         </ul>
-        ${agent.agentpin_identity ? `<div style="margin-top:8px;color:var(--green)">
-          ⚿ AgentPin (${escHtml(identity.replaceAll('_', ' '))}): ${escHtml(agent.agentpin_identity.agent_id || (agent.agentpin_identity.agent_ids || []).join(', '))} (${escHtml(agent.agentpin_identity.entity || agent.agentpin_identity.issuer || '')})</div>` : ''}
-        ${agent.mcp_capabilities ? `<div style="margin-top:4px;color:var(--purple)">
-          ⚡ MCP Server: ${escHtml(JSON.stringify(agent.mcp_capabilities.server_info || {}))}</div>` : ''}
+        ${agent.agentpin_identity ? `<div class="good" style="margin-top:8px">
+          AgentPin (${escHtml(identity.replaceAll('_', ' '))}): ${escHtml(agent.agentpin_identity.agent_id || (agent.agentpin_identity.agent_ids || []).join(', '))} (${escHtml(agent.agentpin_identity.entity || agent.agentpin_identity.issuer || '')})</div>` : ''}
+        ${agent.mcp_capabilities ? `<div style="margin-top:4px">
+          MCP server: <span class="code">${escHtml(JSON.stringify(agent.mcp_capabilities.server_info || {}))}</span></div>` : ''}
       </div></td>
     </tr>`;
   });
 
   html += '</tbody></table>';
+  container.className = 'list scroll';
   container.innerHTML = changeSummary + html;
   _renderedAgents = agents;
   wireTooltips();
@@ -1155,7 +659,7 @@ function wireTooltips() {
       html += signals.map(s =>
         `<div class="tip-signal"><strong>[${s.detector}]</strong>${detInfoIcon(s.detector)} ${escHtml(s.description)}</div>`
       ).join('');
-      if (agent.signals.length > 6) html += `<div class="tip-signal" style="color:var(--text-dim)">+ ${agent.signals.length - 6} more</div>`;
+      if (agent.signals.length > 6) html += `<div class="tip-signal">+ ${agent.signals.length - 6} more</div>`;
       tip.innerHTML = html;
       tip.style.display = 'block';
       positionTooltip(e, tip);
@@ -1220,14 +724,14 @@ function setScanControl(state) {
 
   if (state === 'stopping') {
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Stopping...';
+    btn.innerHTML = '<span class="spinner"></span>Stopping...';
   } else if (state === 'scanning') {
     // Keep the primary control enabled so the active scan can be cancelled.
     btn.disabled = false;
-    btn.textContent = '■ Stop Scan';
+    btn.textContent = 'Stop scan';
   } else {
     btn.disabled = false;
-    btn.textContent = '⟐ Scan Network';
+    btn.textContent = 'Scan network';
   }
 }
 
@@ -1243,12 +747,14 @@ function resetScanUI() {
   if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
   scanStartTime = null;
   hideScanProgress();
+  // A scan that produced no result leaves the waiting placeholder behind; put back what was there.
+  if (document.querySelector('#agentsTable .scanning')) {
+    if (lastResult) renderAgents(lastResult.agents || [], lastResult.diff); else showReady();
+  }
   setScanControl('idle');
   setDetectorTogglesDisabled(false);
   // Refresh history if panel is open
-  if (document.getElementById('historyBody').classList.contains('open')) {
-    loadHistory();
-  }
+  if (document.getElementById('historyPanel').open) loadHistory();
 }
 
 function startElapsedTimer() {
@@ -1298,25 +804,33 @@ function showScanProgress(network, hostCount, detectors) {
 
   // Compact progress bar shown above agents table
   const bar = document.getElementById('scanProgressBar');
-  bar.style.display = '';
-  bar.innerHTML = `<div style="padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;display:flex;align-items:center;gap:12px">
-    <div class="spinner" style="width:16px;height:16px;border-width:2px;flex-shrink:0"></div>
-    <span style="font-size:12px;color:var(--text)">Scanning <strong>${escHtml(String(hosts))}</strong> hosts on <strong>${escHtml(String(network || ''))}</strong> with ${escHtml(String(detectorCount))} detectors</span>
-    <span style="font-size:14px;font-weight:600;color:var(--accent);margin-left:auto" id="scanElapsed">0s</span>
-    <span style="font-size:11px;color:var(--text-dim)">${escHtml(estimateHtml)}</span>
+  bar.hidden = false;
+  bar.innerHTML = `<div class="panel progress">
+    <span class="spinner"></span>
+    <span>Scanning <strong>${escHtml(String(hosts))}</strong> hosts on <strong class="code">${escHtml(String(network || ''))}</strong> with ${escHtml(String(detectorCount))} detectors</span>
+    <span class="elapsed" id="scanElapsed">0s</span>
+    <span class="muted small">${escHtml(estimateHtml)}</span>
   </div>`;
 
   // Show empty state in agents table until first agent arrives
-  document.getElementById('agentsTable').innerHTML = `<div class="empty-state">
-    <div class="spinner" style="width:32px;height:32px;border-width:3px"></div>
-    <h3 style="margin-top:16px">Scanning Network</h3>
+  const table = document.getElementById('agentsTable');
+  table.className = '';
+  table.innerHTML = `<div class="empty scanning">
+    <span class="spinner"></span>
+    <h3>Scanning network</h3>
     <p>Waiting for detector results...</p>
   </div>`;
 }
 
+function showReady() {
+  const table = document.getElementById('agentsTable');
+  table.className = '';
+  table.innerHTML = '<div class="empty"><h3>Ready to scan</h3><p>Enter a network range and choose Scan network to detect AI agents</p></div>';
+}
+
 function hideScanProgress() {
   const bar = document.getElementById('scanProgressBar');
-  bar.style.display = 'none';
+  bar.hidden = true;
   bar.innerHTML = '';
 }
 
@@ -1339,8 +853,18 @@ function returnToLiveScan() {
 }
 
 async function stopScan() {
+  scanning = false;
   setScanControl('stopping');
+  if (!startRequest) {
+    // The start never left the browser; closing the stream keeps it that way.
+    if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
+    log('Scan stopped before it started');
+    resetScanUI();
+    return;
+  }
   log('Stopping scan...');
+  // The stop must land after the start, or the server has nothing to cancel and the scan runs on.
+  try { await startRequest; } catch (_) { /* the start failed and its handler already reset the page */ }
   try {
     // Send stop request BEFORE closing SSE so the server sets the cancel event
     const resp = await fetch('/api/scan/stop', {
@@ -1395,6 +919,7 @@ async function startScan() {
   }
 
   scanning = true;
+  startRequest = null;
   setScanControl('scanning');
 
   const network = document.getElementById('networkInput').value || '192.168.1.0/24';
@@ -1429,13 +954,14 @@ async function startScan() {
     let scanStarted = false;
 
     const postScan = async () => {
-      if (scanStarted) return;
+      if (scanStarted || !scanning) return; // a stop that came first leaves the start unsent
       scanStarted = true;
-      const resp = await fetch('/api/scan', {
+      startRequest = fetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(scanRequest),
       });
+      const resp = await startRequest;
       if (!resp.ok) throw new Error(`Scan start failed: HTTP ${resp.status}`);
       const data = await resp.json();
       log(`Scan started: ${data.scan_id}`);
@@ -1545,13 +1071,16 @@ async function startScan() {
 }
 
 function toggleExportMenu() {
-  document.getElementById('exportMenu').classList.toggle('open');
+  const open = document.getElementById('exportMenu').classList.toggle('open');
+  document.getElementById('exportBtn').setAttribute('aria-expanded', String(open));
+}
+function closeExportMenu() {
+  document.getElementById('exportMenu').classList.remove('open');
+  document.getElementById('exportBtn').setAttribute('aria-expanded', 'false');
 }
 document.addEventListener('click', e => {
-  const dd = document.querySelector('.export-dropdown');
-  if (dd && !dd.contains(e.target)) {
-    document.getElementById('exportMenu').classList.remove('open');
-  }
+  const dd = document.querySelector('.menu');
+  if (dd && !dd.contains(e.target)) closeExportMenu();
 });
 
 function exportJSON() {
@@ -1564,7 +1093,7 @@ function exportJSON() {
   a.click();
   URL.revokeObjectURL(url);
   log('Results exported as JSON');
-  document.getElementById('exportMenu').classList.remove('open');
+  closeExportMenu();
 }
 
 function exportCSV() {
@@ -1591,7 +1120,7 @@ function exportCSV() {
   a.click();
   URL.revokeObjectURL(url);
   log('Results exported as CSV');
-  document.getElementById('exportMenu').classList.remove('open');
+  closeExportMenu();
 }
 
 function exportSARIF() {
@@ -1609,26 +1138,27 @@ function exportSARIF() {
       a.click();
       URL.revokeObjectURL(url);
       log('Results exported as SARIF 2.1.0');
-      document.getElementById('exportMenu').classList.remove('open');
+      closeExportMenu();
     })
     .catch(err => {
       log('SARIF export failed: ' + err.message);
-      document.getElementById('exportMenu').classList.remove('open');
+      closeExportMenu();
     });
 }
 
 // ── Settings modal ──────────────────────────────────────────────────
 
+// The status line under the top bar; it clears itself after a few seconds.
 function showToast(msg, type) {
-  const t = document.getElementById('toast');
+  const t = document.getElementById('status');
   t.textContent = msg;
-  t.className = 'toast ' + type + ' show';
-  setTimeout(() => t.className = 'toast', 3000);
+  t.className = type === 'error' ? 'error' : '';
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { t.textContent = ''; t.className = ''; }, 4000);
 }
 
 async function openSettings() {
-  const overlay = document.getElementById('settingsOverlay');
-  overlay.classList.add('open');
+  document.getElementById('settingsDialog').showModal();
 
   try {
     const resp = await fetch('/api/settings');
@@ -1654,8 +1184,10 @@ async function openSettings() {
 }
 
 function closeSettings() {
-  document.getElementById('settingsOverlay').classList.remove('open');
+  document.getElementById('settingsDialog').close();
 }
+// A click on the backdrop closes the dialog; Escape is native.
+document.getElementById('settingsDialog').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });
 
 async function saveSettings() {
   const smtpToRaw = document.getElementById('setSmtpTo').value;
@@ -1747,15 +1279,12 @@ async function resetDB() {
       showToast('Database reset successfully', 'success');
       log('Database reset: all scan data deleted');
       // Clear UI
-      document.getElementById('agentsTable').innerHTML = `<div class="empty-state">
-        <div class="icon">⊘</div><h3>Ready to Scan</h3>
-        <p>Enter a network range and click Scan to detect AI agents</p>
-      </div>`;
+      showReady();
       ['statTotal','statConfirmed','statHigh','statSuspected','statDuration','statDetectors'].forEach(
         id => document.getElementById(id).textContent = '—'
       );
       lastResult = null;
-      if (document.getElementById('historyBody').classList.contains('open')) loadHistory();
+      if (document.getElementById('historyPanel').open) loadHistory();
     } else {
       showToast('Reset failed: ' + (data.error || 'unknown'), 'error');
     }
@@ -1765,20 +1294,9 @@ async function resetDB() {
   }
 }
 
-// Close settings on Escape
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeSettings();
-});
 
 // ── Scan History ────────────────────────────────────────────────────
 
-function toggleHistory() {
-  const body = document.getElementById('historyBody');
-  const toggle = document.getElementById('historyToggle');
-  body.classList.toggle('open');
-  toggle.classList.toggle('open');
-  if (body.classList.contains('open')) loadHistory();
-}
 
 async function loadHistory() {
   try {
@@ -1794,7 +1312,7 @@ function renderHistory(scans) {
   const body = document.getElementById('historyBody');
 
   if (!scans || scans.length === 0) {
-    body.innerHTML = '<div class="history-empty">No scan history yet</div>';
+    body.innerHTML = '<div class="empty-note">No scan history yet</div>';
     return;
   }
 
@@ -1811,16 +1329,16 @@ function renderHistory(scans) {
     const duration = scan.duration_seconds
       ? Number(scan.duration_seconds).toFixed(1) + 's'
       : '—';
-    const statusClass = status === 'completed' ? 'verified' : (status === 'failed' ? 'low' : 'detected');
+    const tone = status === 'completed' ? 'good' : (status === 'failed' ? 'bad' : 'warn');
     const scanId = String(scan.scan_id || '');
 
     html += `<tr class="history-scan" data-scan-id="${escHtml(scanId)}">
-      <td>${escHtml(time)}</td>
-      <td>${escHtml(network)}</td>
-      <td>${agents}</td>
-      <td><span class="badge new">+${Number(scan.new_assets || 0)}</span> <span class="badge changed">~${Number(scan.changed_assets || 0)}</span> <span class="badge invalid">-${Number(scan.removed_assets || 0)}</span></td>
-      <td><span class="badge ${statusClass}">${escHtml(status)}</span></td>
-      <td>${escHtml(duration)}</td>
+      <td><time>${escHtml(time)}</time></td>
+      <td class="host">${escHtml(network)}</td>
+      <td class="num">${agents}</td>
+      <td><span class="chip good">+${Number(scan.new_assets || 0)}</span> <span class="chip warn">~${Number(scan.changed_assets || 0)}</span> <span class="chip bad">-${Number(scan.removed_assets || 0)}</span></td>
+      <td><span class="chip ${tone}">${escHtml(status)}</span></td>
+      <td class="num">${escHtml(duration)}</td>
     </tr>`;
   }
 
@@ -1844,13 +1362,13 @@ async function loadHistoryScan(scanId) {
     if (scanning || lastResult) {
       const container = document.getElementById('agentsTable');
       const banner = document.createElement('div');
-      banner.style.cssText = 'padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;';
+      banner.className = 'bar';
       const msg = scanning
         ? 'Viewing historical scan — a live scan is in progress'
         : 'Viewing historical scan';
       const btnLabel = scanning ? 'Back to live scan' : 'Back to current results';
-      banner.innerHTML = `<span style="color:var(--yellow)">⟐ ${msg}</span>
-        <button onclick="returnToLiveScan()" style="padding:4px 12px;font-size:11px">${btnLabel}</button>`;
+      banner.innerHTML = `<span class="muted">${msg}</span>
+        <button type="button" class="quiet" onclick="returnToLiveScan()">${btnLabel}</button>`;
       container.insertBefore(banner, container.firstChild);
     }
     log('Loaded historical scan: ' + (data.agents || []).length + ' agents');

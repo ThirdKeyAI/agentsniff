@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, HOST, ORIGIN, WWW_AUTHENTICATE};
+use axum::http::header::{
+    AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, HOST, ORIGIN, WWW_AUTHENTICATE,
+};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -39,6 +41,7 @@ use crate::storage_redis::RedisEventBus;
 #[derive(rust_embed::RustEmbed)]
 #[folder = "assets/"]
 #[include = "index.html"]
+#[include = "fonts/*.woff2"]
 struct DashboardAssets;
 
 // ─── Scan status ────────────────────────────────────────────────────────────
@@ -1538,6 +1541,24 @@ async fn dashboard_handler() -> impl IntoResponse {
     }
 }
 
+/// The dashboard's embedded font subsets (see `assets/fonts/README.md`).
+async fn font_handler(Path(name): Path<String>) -> Response {
+    if !name.ends_with(".woff2") || name.contains('/') {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    match DashboardAssets::get(&format!("fonts/{name}")) {
+        Some(file) => (
+            [
+                (CONTENT_TYPE, "font/woff2"),
+                (CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            file.data.into_owned(),
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 async fn static_fallback_handler() -> StatusCode {
     StatusCode::NOT_FOUND
 }
@@ -1639,6 +1660,7 @@ fn create_router_with_components(
         .route("/api/db/backup", get(db_backup_handler))
         .route("/api/db/reset", post(db_reset_handler))
         .route("/", get(dashboard_handler))
+        .route("/fonts/{name}", get(font_handler))
         .fallback(get(static_fallback_handler))
         .route_layer(middleware::from_fn_with_state(
             Arc::clone(&state),

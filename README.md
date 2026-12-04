@@ -4,6 +4,11 @@ AgentSniff is a Rust network scanner for discovering AI-agent infrastructure thr
 
 [Documentation](https://docs.agentsniff.org/) · [Website](https://agentsniff.org) · [GitHub](https://github.com/ThirdKeyAI/agentsniff)
 
+<p>
+  <a href="AgentSniff-Dashboard-Main.png"><img src="AgentSniff-Dashboard-Main.png" alt="AgentSniff dashboard, light theme: scan results with an expanded asset" width="49%"></a>
+  <a href="AgentSniff-Dashboard-Dark.png"><img src="AgentSniff-Dashboard-Dark.png" alt="AgentSniff dashboard, dark theme: scan results and scan history" width="49%"></a>
+</p>
+
 ## Detection model
 
 | Detector | Method | Passive privileges | Typical confidence |

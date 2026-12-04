@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Dashboard
+
+- The web dashboard takes Flawharbor's visual language: paper and forest-ink
+  light theme, chart-paper dark theme, the same severity colors in both, and
+  the Manrope, DM Sans, and IBM Plex Mono fonts, now embedded in the binary
+  and served at `/fonts/<file>` behind the dashboard's authentication. A
+  chooser in the top bar offers System theme (the default, following the
+  operating system), Light, and Dark, remembered in the browser. Presence,
+  identity, and change states are chips; risk is a severity flag; confidence
+  shows as five pips. The settings panel is a native dialog, alerts land in a
+  status line under the top bar, and scan history is a disclosure. Nothing
+  about the API or the stored data changed.
+- Stopping a scan right after starting it no longer leaves the page on
+  "Stopping..." for the whole scan. The stop request used to be able to
+  overtake the start request, which the server answered with nothing to
+  cancel; the page now waits for the start to be acknowledged before asking
+  for the stop, drops a start that has not been sent yet, and puts the
+  previous results back when a stop produced none.
+
 ### Detection
 
 - The endpoint prober recognizes agentic attack-framework consoles by icon:

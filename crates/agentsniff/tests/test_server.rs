@@ -125,8 +125,82 @@ async fn test_dashboard_serves() {
         .unwrap();
     let html = std::str::from_utf8(&body).unwrap();
     assert!(html.contains("onclick=\"toggleScan()\""));
-    assert!(html.contains("btn.textContent = '■ Stop Scan'"));
+    assert!(html.contains("btn.textContent = 'Stop scan'"));
     assert!(!html.contains("id=\"stopBtn\""));
+}
+
+#[tokio::test]
+async fn test_dashboard_carries_both_themes_and_a_chooser() {
+    let response = test_router()
+        .oneshot(
+            Request::builder()
+                .header("Host", "localhost:9090")
+                .uri("/")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let html = std::str::from_utf8(&body).unwrap();
+    assert!(html.contains("<meta name=\"color-scheme\" content=\"light dark\">"));
+    assert!(html.contains(":root[data-theme=\"dark\"]"));
+    assert!(html.contains("@media (prefers-color-scheme: dark)"));
+    assert!(html.contains("<select id=\"theme\""));
+    assert!(html.contains("url(/fonts/manrope-400-800.woff2)"));
+    assert!(html.contains("url(/fonts/dm-sans-400-700.woff2)"));
+    assert!(html.contains("url(/fonts/ibm-plex-mono-400.woff2)"));
+    // The light palette is Flawharbor's paper and forest ink; the dark one its night palette.
+    assert!(html.contains("--paper: #f7f8f2"));
+    assert!(html.contains("--paper: #0e1820"));
+}
+
+#[tokio::test]
+async fn test_fonts_are_served_from_the_binary() {
+    for name in [
+        "dm-sans-400-700.woff2",
+        "manrope-400-800.woff2",
+        "ibm-plex-mono-400.woff2",
+        "ibm-plex-mono-500.woff2",
+    ] {
+        let response = test_router()
+            .oneshot(
+                Request::builder()
+                    .header("Host", "localhost:9090")
+                    .uri(format!("/fonts/{name}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{name}");
+        assert_eq!(response.headers()["content-type"], "font/woff2", "{name}");
+        assert!(
+            response.headers()["cache-control"]
+                .to_str()
+                .unwrap()
+                .contains("immutable"),
+            "{name}: fonts never change under one path"
+        );
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(&body[..4], b"wOF2", "{name}: a woff2 file");
+    }
+
+    let missing = test_router()
+        .oneshot(
+            Request::builder()
+                .header("Host", "localhost:9090")
+                .uri("/fonts/index.html")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -210,6 +284,7 @@ async fn test_api_token_protects_every_non_health_route_class() {
 
     for (method, uri) in [
         ("GET", "/"),
+        ("GET", "/fonts/manrope-400-800.woff2"),
         ("GET", "/api/scan/status"),
         ("GET", "/api/scan/stream"),
         ("GET", "/api/db/backup"),

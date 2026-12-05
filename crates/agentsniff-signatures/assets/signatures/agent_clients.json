@@ -102,7 +102,7 @@
       "confidence": "high",
       "notes": "Presents stock Chrome on Linux with no agent token and signs requests with Web Bot Auth, Signature-Agent https://chatgpt.com. The same signer covers every ChatGPT cloud-browser session, including dots, so a pinned key admits ChatGPT browsing in general, not one dot. A dot given access to the user's own computer is unsigned and looks like that person's browser. Key directory: https://chatgpt.com/.well-known/http-message-signatures-directory",
       "sources": [
-        "https://help.openai.com/en/articles/11845367-chatgpt-agent-allowlisting",
+        "https://developers.openai.com/commerce/agent-access",
         "https://www.verisoul.ai/agents/chatgpt-agent",
         "https://github.com/adobe/helix-rum-collector/issues/675"
       ],
@@ -383,6 +383,21 @@
       ],
       "aliases": [],
       "last_confirmed": "2026-11-30"
+    },
+    {
+      "id": "amazon_amzn_user",
+      "name": "Amzn-User",
+      "operator": "Amazon",
+      "kind": "user_triggered_agent",
+      "user_agent_tokens": ["Amzn-User"],
+      "signature_agents": [],
+      "operator_asns": [],
+      "status": "operator_documented",
+      "confidence": "high",
+      "notes": "Fetches pages on a user's behalf for Alexa and other Amazon assistants that need current information. Amazon says it may not follow every robots.txt directive because a person initiates the request, and that it collects nothing for model training. Example user agent: Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-User/0.1) Chrome/W.X.Y.Z Safari/537.36. Egress list https://developer.amazon.com/amazonbot/live-ip-addresses/. The same page documents Amzn-SearchBot, a search crawler, which is left out like Applebot.",
+      "sources": ["https://developer.amazon.com/amazonbot"],
+      "aliases": [],
+      "last_confirmed": "2026-12-04"
     },
     {
       "id": "ai_training_crawlers",

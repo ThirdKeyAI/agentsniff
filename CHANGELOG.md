@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.3
 
 ### Dashboard
 
@@ -23,6 +23,12 @@
 
 ### Detection
 
+- Agent catalog check (2026-12-04): Amazon's `Amzn-User`, the fetcher that
+  answers Alexa and other Amazon assistants on a user's behalf, joins the
+  catalog as `amazon_amzn_user` from Amazon's own crawler page. Every other
+  vendor page, Web Bot Auth key directory, and listed domain was rechecked
+  with no change; OpenAI's allowlisting source moved to its developer site
+  and the entry now cites the new address.
 - The endpoint prober recognizes agentic attack-framework consoles by icon:
   `frameworks.json` entries may list `favicon_mmh3` hashes in Shodan's
   `http.favicon.hash` convention, and a matching `/favicon.ico` or
@@ -53,6 +59,13 @@
 - Service enrichment (`--enrich`) now probes only addresses in the scan's
   target set. Clients that passive sources (Zeek) observe talking to a target
   are reported but never port-scanned.
+
+### Dependencies
+
+- Routine bumps: rusqlite 0.43 (libsqlite3-sys 0.40.0), clap 4.6, rust-embed
+  8.14, serde 1.0.229, sha2 0.11.3, and pin-project-lite 0.2.19, whose
+  previous release was yanked and had begun failing the audit. The release
+  image's Rust base digest and the Actions pins moved with Dependabot.
 
 ## 2.6.2
 

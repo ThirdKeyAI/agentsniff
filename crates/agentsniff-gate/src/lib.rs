@@ -497,7 +497,16 @@ impl GateEngine {
             });
             let action = self.config.tripwires.action;
             rate_action = Some(rate_action.map_or(action, |r: GateAction| r.max(action)));
-            if let Some(key) = rate_key.as_deref() {
+            // A browser fetching the path for another site's page (an <img>
+            // planted there) says so. Deny the request, but do not hold the
+            // visitor: tripwire paths are public, and holding on a
+            // cross-site load would let any page lock its readers out.
+            let cross_site = facts
+                .headers
+                .get("sec-fetch-site")
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|value| value.trim().eq_ignore_ascii_case("cross-site"));
+            if let Some(key) = rate_key.as_deref().filter(|_| !cross_site) {
                 self.rate.penalize(
                     key,
                     now,

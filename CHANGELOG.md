@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.6.4
+
+### Security
+
+- serde_json 1.0.157 fixes a stack overflow when parsing nested raw values
+  (RUSTSEC-2026-0650) along with RUSTSEC-2026-0649 and RUSTSEC-2026-0659. The
+  detectors parse JSON that scanned hosts return, so a hostile host could
+  crash a scan or the dashboard server. Upgrade if you scan networks you do
+  not fully control.
+- lettre 0.11.26 fixes SMTP command and header injection and three related
+  advisories (RUSTSEC-2026-0665 through RUSTSEC-2026-0669) in the email
+  alert path.
+- serde 1.0.230 and ecdsa 0.17.1 replace releases that were yanked.
+
 ## 2.6.3
 
 ### Dashboard

@@ -322,6 +322,20 @@ fn tripwire_path_blocks_and_penalizes() {
 }
 
 #[test]
+fn tripwire_hit_from_another_sites_page_is_denied_without_a_hold() {
+    let gate = engine(tripwired());
+    let mut embedded = facts_at("203.0.113.75", "/private-area/x");
+    embedded
+        .headers
+        .insert("sec-fetch-site", "cross-site".parse().unwrap());
+    let hit = decide(&gate, &embedded);
+    assert_eq!(hit.action, GateAction::Block);
+    assert!(signal_ids(&hit).contains(&"tripwire_hit"));
+    let next = decide(&gate, &facts_at("203.0.113.75", "/accounts"));
+    assert_eq!(next.action, GateAction::Allow);
+}
+
+#[test]
 fn tripwire_in_monitor_mode_logs_and_records_the_penalty() {
     let mut config = tripwired();
     config.mode = GateMode::Monitor;

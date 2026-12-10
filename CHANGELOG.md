@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Gate: a tripwire hit that a browser marks `Sec-Fetch-Site: cross-site` is
+  still denied but no longer puts the client in the penalty box. Tripwire
+  paths are public, so a page or email embedding one as an image could
+  otherwise lock every reader's address out for `penalty_secs`. A fetcher
+  that forges the header escapes only the hold, never the denial.
+- Scanner: a signal whose evidence exceeds the 256 KiB per-signal limit is
+  kept as a stub (address, port, shortened description, and
+  `evidence_truncated: true`) and no longer fails its batch. Before, one
+  oversized AgentPin document or A2A card from a scanned host dropped every
+  later host's signals from that detector, marked the scan as errored, and
+  with that suppressed the baseline diff and the alert.
+
 ## 2.6.4
 
 ### Security

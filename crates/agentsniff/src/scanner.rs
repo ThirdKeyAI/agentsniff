@@ -269,6 +269,53 @@ pub fn split_by_target(
         .partition(|agent| target_set.contains(&agent.ip_address))
 }
 
+const MAX_SIGNAL_BYTES: usize = 256 * 1024;
+
+/// Keep a signal whose evidence is over the per-signal limit as a stub rather
+/// than failing the batch: a scanned host controls that size, and an error
+/// here would drop every later host's signals and suppress the scan's alerts.
+fn bound_signal(mut signal: Signal) -> Signal {
+    if crate::limits::serialized_size(&signal, MAX_SIGNAL_BYTES).is_ok() {
+        return signal;
+    }
+    tracing::warn!(
+        signal_type = %signal.signal_type,
+        "signal evidence exceeded the per-signal limit and was dropped"
+    );
+    let mut evidence = serde_json::Map::new();
+    for key in ["ip", "port"] {
+        if let Some(value) = signal
+            .evidence
+            .get(key)
+            .filter(|v| !v.is_object() && !v.is_array())
+        {
+            evidence.insert(key.to_string(), value.clone());
+        }
+    }
+    if evidence
+        .get("ip")
+        .and_then(|v| v.as_str())
+        .is_some_and(|ip| ip.len() > 64)
+    {
+        evidence.remove("ip");
+    }
+    evidence.insert(
+        "evidence_truncated".to_string(),
+        serde_json::Value::Bool(true),
+    );
+    signal.evidence = serde_json::Value::Object(evidence);
+    let mut end = signal.description.len().min(256);
+    while !signal.description.is_char_boundary(end) {
+        end -= 1;
+    }
+    signal.description.truncate(end);
+    signal
+        .description
+        .push_str(" [evidence over the size limit was dropped]");
+    signal.signal_type.truncate(128);
+    signal
+}
+
 fn correlate_signals(
     signals: Vec<Signal>,
     agents_by_asset: &mut HashMap<String, DetectedAgent>,
@@ -281,7 +328,8 @@ fn correlate_signals(
 
     for signal in signals {
         // Allow for promoted metadata/fingerprint copies before adding a signal.
-        let size = crate::limits::serialized_size(&signal, 256 * 1024)?;
+        let signal = bound_signal(signal);
+        let size = crate::limits::serialized_size(&signal, MAX_SIGNAL_BYTES)?;
         retained_bytes = retained_bytes.saturating_add(size * 3 + 4096);
         signal_count += 1;
         anyhow::ensure!(
@@ -859,5 +907,39 @@ mod correlation_tests {
             scope,
             scan_scope_id(&config, &second_targets, &[DetectorType::PortScanner])
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{Confidence, DetectorType};
+
+    fn signal(ip: &str, description: String) -> Signal {
+        Signal::new(
+            DetectorType::AgentpinProber,
+            "agentpin_unsigned_document".to_string(),
+            description.clone(),
+            Confidence::Medium,
+            serde_json::json!({"ip": ip, "port": 443, "entity": description}),
+        )
+    }
+
+    #[test]
+    fn an_oversized_signal_does_not_drop_the_signals_after_it() {
+        let mut agents = HashMap::new();
+        let signals = vec![
+            signal("192.0.2.1", "x".repeat(200 * 1024)),
+            signal("192.0.2.2", "small".to_string()),
+        ];
+        correlate_signals(signals, &mut agents, &None).expect("the batch survives");
+        assert_eq!(agents.len(), 2);
+        let big = agents
+            .values()
+            .find(|agent| agent.ip_address.to_string() == "192.0.2.1")
+            .expect("the oversized host is still reported");
+        assert_eq!(big.signals[0].evidence["evidence_truncated"], true);
+        assert!(big.signals[0].evidence.get("entity").is_none());
+        assert!(big.signals[0].description.len() < 512);
     }
 }

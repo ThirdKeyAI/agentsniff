@@ -102,7 +102,7 @@ fn shipped_catalog_names_muse_grok_and_the_chatgpt_cloud_browser() {
         assert!(catalog.get(id).is_some(), "{id}");
     }
     assert!(catalog.get("meta_muse").is_none());
-    assert_eq!(catalog.chrome_stable_major, Some(158));
+    assert_eq!(catalog.chrome_stable_major, Some(159));
     assert_eq!(
         catalog
             .match_signature_agent("https://chatgpt.com")

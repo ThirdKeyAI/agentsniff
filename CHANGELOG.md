@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Detection
+
+- Catalog check on 2026-12-27. Four agents join the catalog: Cognition's
+  `Devin` (fetches for a user) and `CogBot` (crawler), You.com's `YouBot`
+  (signs with Web Bot Auth as `https://you.com`), and the Manus cloud browser
+  (`Manus-User`, key directory at `https://api.manus.im`, reported by a third
+  party). The Chrome baseline is 159. Source links follow the Meta,
+  Perplexity, Amazon, and Google pages to their new addresses, and every
+  entry checked against a live page or key directory carries the new date.
+
 ### Security
 
 - Gate: a tripwire hit that a browser marks `Sec-Fetch-Site: cross-site` is

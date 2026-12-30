@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.5
 
 ### Detection
 
@@ -25,6 +25,14 @@
   oversized AgentPin document or A2A card from a scanned host dropped every
   later host's signals from that detector, marked the scan as errored, and
   with that suppressed the baseline diff and the alert.
+
+### Dependencies
+
+- Cargo: anyhow 1.0.105, http 1.6.0, redis 1.8.4, tokio-stream 0.1.19, and
+  uuid 1.29.3.
+- Container image: newer Rust and Debian bookworm base digests, and Go
+  1.27.5 for the bundled scanners.
+- Docs toolchain and release workflow actions moved to current releases.
 
 ## 2.6.4
 

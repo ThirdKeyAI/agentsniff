@@ -339,7 +339,7 @@ zensical==0.1.7 \
     --hash=sha256:e704a15e0f3fab16e6be32a9404b68ce644438dc55a31d52c99831676dca63eb \
     --hash=sha256:eed260a2da1b5003e0b85c7bd059fbec260e603a3edee34e17fa577962204eea \
     --hash=sha256:f8179a46f1ff18db1425f517bfa579948d7c17adbc7a89440c597f5415eb329f
-zensical-ui==0.0.44 \
-    --hash=sha256:7c47d4f02b5ac6aedbd0ea0b9591012e13519448df75d5e009af2ea0e60567f2 \
-    --hash=sha256:d3f15987042c1b9930df85418a1400c52a3bec96e310e35d42e4f9e69ffd8b9b
+zensical-ui==0.0.46 \
+    --hash=sha256:ba90f90210f3856fc6a82e82cab720cb285df26c22f395f9b9fd1a026fd4155d \
+    --hash=sha256:fcd32f439e61b19e4afcfc18ddc93824923dc1a7ee55257c6e29d21b8c08294d
     # via zensical

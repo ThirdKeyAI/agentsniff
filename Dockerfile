@@ -7,7 +7,7 @@ RUN cargo build --locked --release -p agentsniff
 
 # Enrichment tools (opt-in via --enrich). Permissive licenses only:
 # naabu and httpx are MIT, zgrab2 is Apache-2.0. The image does not include Nmap.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS zgrab2
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS zgrab2
 # go install verifies every module against go.sum and sum.golang.org.
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 RUN go install github.com/zmap/zgrab2/cmd/zgrab2@v1.0.0 \
@@ -46,7 +46,7 @@ RUN set -eu; \
 # fails if any dependency has a forbidden or restricted (e.g. GPL, AGPL) license,
 # or if a module embedded in a shipped binary has no saved notice.
 # `save` copies notices, plus source for reciprocal (MPL) licenses.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS licenses
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS licenses
 ENV GOTOOLCHAIN=local
 RUN go install github.com/google/go-licenses/v2@v2.0.1
 # The exact binaries that ship, so their embedded module lists can be checked.
